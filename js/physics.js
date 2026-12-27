@@ -1,0 +1,474 @@
+(() => {
+  'use strict';
+
+  const SD = (window.SnowDay = window.SnowDay || {});
+  const { CONFIG, state } = SD;
+
+  function clampBallToWorld(b) {
+    const w = state.width;
+    if (b.x < b.r) {
+      b.x = b.r;
+      if (b.vx < 0) b.vx = -b.vx * 0.25;
+    } else if (b.x > w - b.r) {
+      b.x = w - b.r;
+      if (b.vx > 0) b.vx = -b.vx * 0.25;
+    }
+
+    if (b.y < b.r) {
+      b.y = b.r;
+      if (b.vy < 0) b.vy = 0;
+    }
+
+    // Hard window bottom only (never lift buried snowballs upward when snow grows)
+    const floorY = state.height - b.r;
+    if (b.y > floorY) {
+      b.y = floorY;
+      if (b.vy > 0) b.vy = 0;
+      b.grounded = true;
+    }
+  }
+
+  function breakSnowman(stack, hitTier, projectile, approach) {
+    SD.snowman.shakeOffSnowCap(stack);
+    const sIdx = state.stacks.indexOf(stack);
+    if (sIdx === -1) return;
+    state.stacks.splice(sIdx, 1);
+    if (state.selectedStackId === stack.id) state.selectedStackId = null;
+
+    const hitIdx = stack.balls.indexOf(hitTier);
+    const pVx = projectile.vx;
+    const pVy = projectile.vy;
+
+    for (let i = 0; i < stack.balls.length; i++) {
+      const tierBall = stack.balls[i];
+      tierBall.stackId = null;
+      tierBall.tier = 0;
+      tierBall.grounded = false;
+
+      const spread = (Math.random() - 0.5) * 90;
+      if (i === hitIdx) {
+        tierBall.vx = pVx * 0.55 + spread * 0.4;
+        tierBall.vy = pVy * 0.25 - 120;
+      } else if (i > hitIdx) {
+        tierBall.vx = pVx * 0.42 + spread;
+        tierBall.vy = -170 - Math.random() * 90;
+      } else {
+        tierBall.vx = pVx * 0.28 + spread * 0.3;
+        tierBall.vy = -45;
+      }
+      tierBall.squash = 0.2;
+    }
+
+    SD.snow.spawnSnowParticles(hitTier.x, hitTier.y, 14, 0.85, 0);
+    SD.sound.playPoof(0.9);
+    SD.ui.updateCounter(false);
+    SD.storage.scheduleSave();
+
+    if (approach <= CONFIG.SNOWMAN_SHATTER_SPEED) {
+      projectile.vx = -pVx * 0.22;
+      projectile.vy = Math.min(-70, -Math.abs(pVy) * 0.2);
+    }
+  }
+
+  function resolveCollisions() {
+    const dragged = state.pointer.active ? state.pointer.ball : null;
+    const shatterSet = new Set();
+    const pendingBreaks = [];
+
+    if (dragged && state.pointer.mode === 'drag') {
+      dragged.x = Math.max(
+        dragged.r,
+        Math.min(state.width - dragged.r, state.pointer.x + state.pointer.offsetX)
+      );
+      dragged.y = Math.max(
+        dragged.r,
+        Math.min(state.height - dragged.r, state.pointer.y + state.pointer.offsetY)
+      );
+    }
+
+    for (let iter = 0; iter < CONFIG.COLLISION_ITERATIONS; iter++) {
+      const n = state.balls.length;
+      for (let i = 0; i < n; i++) {
+        const a = state.balls[i];
+        const aStack = a.stackId !== null ? SD.snowman.getStackById(a.stackId) : null;
+        if (aStack && (aStack === state.pointer.dragStack || aStack.airborne)) continue;
+
+        for (let j = i + 1; j < n; j++) {
+          const b = state.balls[j];
+          const bStack = b.stackId !== null ? SD.snowman.getStackById(b.stackId) : null;
+          if (bStack && (bStack === state.pointer.dragStack || bStack.airborne)) continue;
+
+          const aStatic = a.stackId !== null;
+          const bStatic = b.stackId !== null;
+          if (aStatic && bStatic) continue;
+
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const minDist = a.r + b.r;
+          const distSq = dx * dx + dy * dy;
+          if (distSq >= minDist * minDist) continue;
+
+          const dist = Math.sqrt(distSq);
+          const nx = dist > 0.0001 ? dx / dist : 0.01;
+          const ny = dist > 0.0001 ? dy / dist : -1;
+          const overlap = minDist - dist;
+
+          const aDragged = a === dragged;
+          const bDragged = b === dragged;
+
+          let invA = aStatic ? 0 : 1 / (a.r * a.r);
+          let invB = bStatic ? 0 : 1 / (b.r * b.r);
+
+          if (aDragged) {
+            if (bStatic || (a.r < b.r * 0.96 && a.y < b.y - b.r * 0.35)) {
+              invA = 1;
+              invB = 0;
+            } else {
+              invA *= 0.25;
+            }
+          } else if (bDragged) {
+            if (aStatic || (b.r < a.r * 0.96 && b.y < a.y - a.r * 0.35)) {
+              invA = 0;
+              invB = 1;
+            } else {
+              invB *= 0.25;
+            }
+          }
+
+          const invSum = invA + invB;
+          if (invSum <= 0) continue;
+
+          const hardContact = aStatic || bStatic || aDragged || bDragged;
+          const slop = hardContact ? 0 : 0.2;
+          const percent = hardContact ? 1.0 : 0.85;
+          const corr = (Math.max(0, overlap - slop) * percent) / invSum;
+
+          a.x -= nx * corr * invA;
+          a.y -= ny * corr * invA;
+          b.x += nx * corr * invB;
+          b.y += ny * corr * invB;
+
+          if (iter === 0) {
+            if (aDragged || bDragged) {
+              if (aDragged && !bStatic && invB > 0) {
+                b.vx += nx * Math.min(200, overlap * 18);
+                b.vy += ny * Math.min(120, overlap * 10);
+              } else if (bDragged && !aStatic && invA > 0) {
+                a.vx -= nx * Math.min(200, overlap * 18);
+                a.vy -= ny * Math.min(120, overlap * 10);
+              }
+              continue;
+            }
+
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const velAlongNormal = rvx * nx + rvy * ny;
+            if (velAlongNormal >= 0) continue;
+
+            const approach = -velAlongNormal;
+
+            // Impact against a snowman tier
+            if (aStatic || bStatic) {
+              const hitTier = aStatic ? a : b;
+              const projectile = aStatic ? b : a;
+              const stack = SD.snowman.getStackById(hitTier.stackId);
+
+              if (stack && approach > CONFIG.SNOWMAN_BREAK_SPEED) {
+                if (!pendingBreaks.some((item) => item.stack === stack)) {
+                  pendingBreaks.push({ stack, hitTier, projectile, approach });
+                }
+                if (approach > CONFIG.SNOWMAN_SHATTER_SPEED) {
+                  shatterSet.add(projectile);
+                }
+                continue;
+              }
+
+              const restitution = approach > 50 ? 0.28 : 0;
+              const jImp = (-(1 + restitution) * velAlongNormal) / invSum;
+              a.vx -= jImp * nx * invA;
+              a.vy -= jImp * ny * invA;
+              b.vx += jImp * nx * invB;
+              b.vy += jImp * ny * invB;
+
+              if (approach > 110) {
+                SD.snow.spawnSnowParticles(a.x + nx * a.r, a.y + ny * a.r, 5, 0.5, 0);
+                projectile.squash = Math.min(0.22, approach / 1600);
+                if (stack) {
+                  SD.snowman.shakeOffSnowCap(stack);
+                  stack.balls.forEach((t) => {
+                    t.squash = Math.max(t.squash, Math.min(0.16, approach / 1800));
+                  });
+                }
+              }
+              continue;
+            }
+
+            // Impact between two free snowballs
+            if (approach > CONFIG.BALL_SHATTER_SPEED) {
+              const speedA = Math.hypot(a.vx, a.vy);
+              const speedB = Math.hypot(b.vx, b.vy);
+              if (speedA > 240 && speedB > 240) {
+                shatterSet.add(a);
+                shatterSet.add(b);
+              } else if (speedA >= speedB) {
+                shatterSet.add(a);
+                const knock = (-0.65 * velAlongNormal) / invSum;
+                b.vx += knock * nx * invB;
+                b.vy += knock * ny * invB;
+                b.grounded = false;
+              } else {
+                shatterSet.add(b);
+                const knock = (-0.65 * velAlongNormal) / invSum;
+                a.vx -= knock * nx * invA;
+                a.vy -= knock * ny * invA;
+                a.grounded = false;
+              }
+              continue;
+            }
+
+            const restitution = approach > 40 ? 0.35 : 0;
+            const jImp = (-(1 + restitution) * velAlongNormal) / invSum;
+            a.vx -= jImp * nx * invA;
+            a.vy -= jImp * ny * invA;
+            b.vx += jImp * nx * invB;
+            b.vy += jImp * ny * invB;
+
+            const tx = -ny;
+            const ty = nx;
+            const vt = rvx * tx + rvy * ty;
+            const jt = (-vt * 0.14) / invSum;
+            a.vx -= jt * tx * invA;
+            a.vy -= jt * ty * invA;
+            b.vx += jt * tx * invB;
+            b.vy += jt * ty * invB;
+
+            if (approach > 120) {
+              SD.snow.spawnSnowParticles(a.x + nx * a.r, a.y + ny * a.r, 4, 0.45, 0);
+              a.squash = Math.min(0.2, approach / 1700);
+              b.squash = Math.min(0.2, approach / 1700);
+            }
+          }
+        }
+      }
+
+      for (let i = 0; i < state.balls.length; i++) {
+        const b = state.balls[i];
+        if (b.stackId === null) clampBallToWorld(b);
+      }
+    }
+
+    for (const item of pendingBreaks) {
+      breakSnowman(item.stack, item.hitTier, item.projectile, item.approach);
+    }
+
+    for (const ball of shatterSet) {
+      if (state.balls.includes(ball)) SD.snowman.dissolveBall(ball, 1.15);
+    }
+  }
+
+  function updateFreeBalls(dt) {
+    const w = state.width;
+
+    for (let i = state.balls.length - 1; i >= 0; i--) {
+      const b = state.balls[i];
+
+      if (Math.abs(b.squash) > 0.001 || Math.abs(b.squashVel) > 0.001) {
+        const force = -165 * b.squash - 14 * b.squashVel;
+        b.squashVel += force * dt;
+        b.squash += b.squashVel * dt;
+      }
+
+      if (b.stackId !== null) continue;
+      if (state.pointer.active && state.pointer.ball === b) continue;
+
+      const floorY = state.height - b.r;
+      const restY = SD.snow.getRestY(b.x, b.r);
+
+      // Grounded snowball: one-way gravity (never lifted by rising snow)
+      if (b.grounded && b.vy >= 0) {
+        if (b.y < restY - 1.5) {
+          b.grounded = false;
+        } else {
+          b.vy = 0;
+          const slope = SD.snow.getSurfaceSlope(b.x);
+          b.vx += slope * 140 * dt;
+          b.vx *= Math.pow(0.92, dt * 60);
+          if (Math.abs(b.vx) < 3) b.vx = 0;
+
+          b.x += b.vx * dt;
+          b.rot += (b.vx * dt) / Math.max(10, b.r);
+
+          if (b.x < b.r) {
+            b.x = b.r;
+            b.vx = Math.abs(b.vx) * 0.25;
+          } else if (b.x > w - b.r) {
+            b.x = w - b.r;
+            b.vx = -Math.abs(b.vx) * 0.25;
+          }
+
+          const newRestY = SD.snow.getRestY(b.x, b.r);
+          if (b.y < newRestY - 1.5) {
+            b.grounded = false;
+          } else if (b.y > newRestY && Math.abs(b.vx) >= 18) {
+            b.y += (newRestY - b.y) * Math.min(1, dt * 8);
+          }
+          if (b.y > floorY) b.y = floorY;
+          continue;
+        }
+      }
+
+      // Airborne snowball integration
+      const prevY = b.y;
+      b.vy += CONFIG.GRAVITY * dt;
+      b.vx *= Math.pow(0.992, dt * 60);
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.rot += (b.vx * dt) / Math.max(10, b.r);
+
+      if (Math.hypot(b.vx, b.vy) > 250) {
+        SD.snow.disturbFlakes(b.x, b.y, b.vx, b.vy, b.r + 68, 0.28);
+      }
+
+      if (b.x < b.r) {
+        b.x = b.r;
+        b.vx = Math.abs(b.vx) * 0.25;
+      } else if (b.x > w - b.r) {
+        b.x = w - b.r;
+        b.vx = -Math.abs(b.vx) * 0.25;
+      }
+
+      if (b.vy > 0) {
+        const snap = SD.snowman.findSnapTarget(b);
+        if (snap && Math.hypot(b.x - snap.x, b.y - snap.y) < 28 && Math.abs(b.vx) < 240 && b.vy < 420) {
+          SD.snowman.attachBall(b, snap);
+          continue;
+        }
+      }
+
+      const landSurfY = SD.snow.getSurfaceY(b.x);
+      const landRestY = SD.snow.getRestY(b.x, b.r);
+      if (b.vy >= 0 && b.y >= landRestY) {
+        const impactSpeed = Math.hypot(b.vx, b.vy);
+        b.y = prevY <= landRestY + 2 ? landRestY : Math.min(floorY, b.y);
+
+        if (impactSpeed > CONFIG.SHATTER_SPEED) {
+          SD.snowman.dissolveBall(b, Math.min(1.4, impactSpeed / 580));
+          continue;
+        }
+
+        if (b.vy > 130) {
+          const slope = SD.snow.getSurfaceSlope(b.x);
+          b.vy = -b.vy * 0.22;
+          b.vx = b.vx * 0.7 + slope * b.vy * 0.18;
+          b.squash = Math.min(0.24, impactSpeed / 1800);
+          SD.snow.spawnSnowParticles(b.x, landSurfY, 6, 0.55, 0);
+          b.grounded = false;
+        } else {
+          b.vy = 0;
+          b.grounded = true;
+        }
+      } else if (b.y > floorY) {
+        b.y = floorY;
+        b.vy = 0;
+        b.grounded = true;
+      } else {
+        b.grounded = false;
+      }
+    }
+  }
+
+  function updateStacks(dt) {
+    const w = state.width;
+
+    for (let i = state.stacks.length - 1; i >= 0; i--) {
+      const stack = state.stacks[i];
+
+      if (stack === state.pointer.dragStack) {
+        SD.snowman.alignStackRelative(stack);
+      } else if (stack.airborne) {
+        const base = stack.balls[0];
+        stack.vy += CONFIG.GRAVITY * dt;
+        stack.vx *= Math.pow(0.992, dt * 60);
+        base.x += stack.vx * dt;
+        base.y += stack.vy * dt;
+
+        if (base.x < base.r) {
+          base.x = base.r;
+          stack.vx = Math.abs(stack.vx) * 0.3;
+        } else if (base.x > w - base.r) {
+          base.x = w - base.r;
+          stack.vx = -Math.abs(stack.vx) * 0.3;
+        }
+        SD.snowman.alignStackRelative(stack);
+
+        if (stack.vy > 0 && Math.hypot(stack.vx, stack.vy) < 380) {
+          const snap = SD.snowman.findStackSnapTarget(stack);
+          if (snap && Math.hypot(base.x - snap.x, base.y - snap.y) < 30) {
+            SD.snowman.mergeStackOntoTarget(stack, snap);
+            continue;
+          }
+        }
+
+        const restY = SD.snow.getRestY(base.x, base.r);
+        if (base.y >= restY) {
+          const impactSpeed = Math.hypot(stack.vx, stack.vy);
+          base.y = restY;
+          SD.snowman.alignStackRelative(stack);
+
+          if (impactSpeed > CONFIG.SNOWMAN_BREAK_SPEED) {
+            SD.snowman.shatterAirborneStack(stack);
+            continue;
+          }
+
+          stack.airborne = false;
+          stack.vx = 0;
+          stack.vy = 0;
+          stack.balls.forEach((b) => {
+            b.grounded = true;
+            b.squash = Math.min(0.2, 0.08 + impactSpeed / 2200);
+          });
+          SD.snow.spawnSnowParticles(base.x, SD.snow.getSurfaceY(base.x), 8, 0.45, 0);
+        }
+      } else {
+        // Standing snowman: one-way downward gravity
+        const base = stack.balls[0];
+        base.x = Math.max(base.r, Math.min(w - base.r, base.x));
+        const restY = SD.snow.getRestY(base.x, base.r);
+        const floorY = state.height - base.r;
+        if (base.y < restY - 1.5) {
+          if (restY - base.y > 24) {
+            stack.airborne = true;
+            stack.vx = 0;
+            stack.vy = 20;
+          } else {
+            base.y = Math.min(restY, base.y + 220 * dt);
+          }
+        } else if (base.y > floorY) {
+          base.y = floorY;
+        }
+        SD.snowman.alignStackRelative(stack);
+      }
+
+      if (stack.anim < 1) stack.anim = Math.min(1, stack.anim + dt * 2.8);
+      stack.swayPhase += dt * 1.9;
+      stack.blinkTimer -= dt;
+      if (stack.blinkTimer <= 0) {
+        stack.blinkPhase = 1;
+        stack.blinkTimer = 2.8 + Math.random() * 4.5;
+      }
+      if (stack.blinkPhase > 0) {
+        stack.blinkPhase = Math.max(0, stack.blinkPhase - dt * 6.5);
+      }
+    }
+  }
+
+  SD.physics = {
+    update(dt) {
+      state.time += dt;
+      SD.snow.updateSnowAndParticles(dt);
+      updateFreeBalls(dt);
+      updateStacks(dt);
+      resolveCollisions();
+    }
+  };
+})();

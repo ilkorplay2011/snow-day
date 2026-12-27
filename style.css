@@ -1,0 +1,338 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #fcfdff;
+  color: #5b728c;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: default;
+}
+
+#scene.can-grab {
+  cursor: grab;
+}
+
+#scene.is-dragging {
+  cursor: grabbing;
+}
+
+#scene.is-shovel {
+  cursor: none;
+}
+
+/* Minimalist icon pill in top-right corner */
+.controls {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(182, 200, 220, 0.42);
+  box-shadow: 0 4px 16px rgba(120, 148, 180, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.icon-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #6b819b;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+  touch-action: manipulation;
+}
+
+.icon-btn:hover {
+  background: rgba(227, 236, 246, 0.75);
+  color: #3e5570;
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-btn.is-active {
+  background: rgba(212, 226, 242, 0.85);
+  color: #2f4863;
+}
+
+.icon-btn.is-off {
+  color: rgba(120, 142, 168, 0.55);
+}
+
+.snow-slash {
+  opacity: 0;
+  stroke-width: 2;
+  transition: opacity 0.16s ease;
+}
+
+.icon-btn.is-off .snow-slash {
+  opacity: 1;
+}
+
+.sound-slash {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.sound-wave {
+  opacity: 1;
+  transition: opacity 0.16s ease;
+}
+
+.icon-btn.is-off .sound-slash {
+  opacity: 1;
+}
+
+.icon-btn.is-off .sound-wave {
+  opacity: 0;
+}
+
+.snow-dots {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.snow-dots .dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(130, 154, 180, 0.28);
+  transition: background 0.2s ease;
+}
+
+.snow-dots .dot.is-on {
+  background: #5b7899;
+}
+
+/* Unobtrusive snowman counter in top-left corner, hidden until >= 1 */
+.counter {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(182, 200, 220, 0.42);
+  box-shadow: 0 4px 16px rgba(120, 148, 180, 0.08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #516882;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.95);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.counter.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.counter.is-pop {
+  transform: translateY(0) scale(1.12);
+}
+
+/* Minimalist customization popover */
+.style-popover {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  max-height: calc(100vh - 76px);
+  overflow-y: auto;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(182, 200, 220, 0.45);
+  box-shadow: 0 8px 26px rgba(120, 148, 180, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-6px) scale(0.97);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.style-popover.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.pop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pop-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #7c92aa;
+  flex-shrink: 0;
+}
+
+.pop-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(168, 188, 212, 0.4);
+  margin: 0 2px;
+}
+
+.pop-chip {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #698099;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.pop-chip:hover {
+  background: rgba(227, 236, 246, 0.8);
+  color: #3a516b;
+}
+
+.pop-chip.is-selected {
+  background: rgba(212, 226, 242, 0.9);
+  border-color: rgba(128, 156, 186, 0.45);
+  color: #2c435c;
+}
+
+.pop-chip--dice {
+  margin-left: auto;
+  color: #5b7899;
+}
+
+.pop-chip--dice:active {
+  transform: scale(0.9) rotate(22deg);
+}
+
+.swatch {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(130, 152, 178, 0.25);
+  background: var(--sw, #ffffff);
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.12s ease, box-shadow 0.14s ease;
+}
+
+.swatch:hover {
+  transform: scale(1.12);
+}
+
+.swatch.is-selected {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px #5b7899;
+}
+
+.swatch--none {
+  background: #f6f9fc;
+}
+
+.swatch--none::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  background: linear-gradient(135deg, transparent 45%, #8da3bc 46%, #8da3bc 54%, transparent 55%);
+  border-radius: 50%;
+}
+
+/* Subtle desktop-only keyboard shortcut hint */
+.shortcut-hint {
+  position: fixed;
+  bottom: 12px;
+  left: 16px;
+  z-index: 15;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: rgba(102, 124, 148, 0.56);
+  pointer-events: none;
+}
+
+@media (max-width: 680px), (hover: none) {
+  .shortcut-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .controls {
+    top: 12px;
+    right: 12px;
+  }
+
+  .counter {
+    top: 12px;
+    left: 12px;
+  }
+
+  .style-popover {
+    top: 56px;
+    right: 12px;
+  }
+}

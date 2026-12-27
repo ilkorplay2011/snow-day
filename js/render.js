@@ -1,0 +1,747 @@
+(() => {
+  'use strict';
+
+  const SD = (window.SnowDay = window.SnowDay || {});
+  const { CONFIG, state } = SD;
+
+  function drawSnowdrift(ctx) {
+    const h = state.height;
+    const w = state.width;
+    const cols = state.cols;
+    if (cols < 2) return;
+
+    let hasSnow = false;
+    for (let i = 0; i < cols; i++) {
+      if (state.heights[i] > 0.2) {
+        hasSnow = true;
+        break;
+      }
+    }
+    if (!hasSnow) return;
+
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, h - state.heights[0]);
+    for (let i = 0; i < cols - 1; i++) {
+      const x0 = i * CONFIG.STEP;
+      const y0 = h - state.heights[i];
+      const x1 = (i + 1) * CONFIG.STEP;
+      const y1 = h - state.heights[i + 1];
+      ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+    }
+    ctx.lineTo(w, h - state.heights[cols - 1]);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+
+    ctx.fillStyle = 'rgba(237, 243, 249, 0.94)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(0, h - state.heights[0]);
+    for (let i = 0; i < cols - 1; i++) {
+      const x0 = i * CONFIG.STEP;
+      const y0 = h - state.heights[i];
+      const x1 = (i + 1) * CONFIG.STEP;
+      const y1 = h - state.heights[i + 1];
+      ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+    }
+    ctx.strokeStyle = 'rgba(176, 198, 222, 0.65)';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+  }
+
+  function drawSnowball(ctx, b) {
+    const sx = 1 + b.squash * 0.42;
+    const sy = 1 - b.squash * 0.34;
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.scale(sx, sy);
+
+    if (b.grounded && b.tier === 0) {
+      ctx.fillStyle = 'rgba(155, 178, 204, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, b.r * 0.84, b.r * 0.88, b.r * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const grad = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.32, b.r * 0.08, 0, 0, b.r * 1.05);
+    grad.addColorStop(0, '#f8fbff');
+    grad.addColorStop(0.65, '#eef3f9');
+    grad.addColorStop(1, '#dde7f3');
+
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(166, 188, 212, 0.55)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.rotate(b.rot);
+    ctx.fillStyle = 'rgba(168, 190, 214, 0.28)';
+    ctx.beginPath();
+    ctx.arc(b.r * 0.34, b.r * 0.16, Math.max(1.1, b.r * 0.065), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawSnowArc(ctx, cx, cy, arcR, startA, endA, thickness) {
+    ctx.save();
+    ctx.fillStyle = '#f6faff';
+    ctx.strokeStyle = 'rgba(176, 198, 222, 0.52)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.arc(cx, cy, arcR + thickness, startA, endA);
+    ctx.arc(cx, cy, Math.max(1, arcR - thickness * 0.18), endA, startA, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFlatSnowCap(ctx, yTop, halfW, height) {
+    ctx.save();
+    ctx.fillStyle = '#f6faff';
+    ctx.strokeStyle = 'rgba(176, 198, 222, 0.52)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(-halfW, yTop + 0.5);
+    ctx.quadraticCurveTo(-halfW, yTop - height, 0, yTop - height);
+    ctx.quadraticCurveTo(halfW, yTop - height, halfW, yTop + 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSnowmanArms(ctx, stack, armBall, s) {
+    const armsType = stack.arms || 'twigs';
+    if (armsType === 'none') return;
+
+    const wave = Math.sin(stack.swayPhase) * (armsType === 'up' ? 0.14 : 0.09);
+    const baseAngle = armsType === 'up' ? 0.96 : 0.42;
+
+    ctx.strokeStyle = '#7c624c';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.8, armBall.r * 0.095);
+
+    // Left twig
+    ctx.save();
+    ctx.translate(armBall.x - armBall.r * 0.86, armBall.y - armBall.r * 0.08);
+    ctx.rotate(-baseAngle + wave);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-armBall.r * 0.88, -armBall.r * 0.32);
+    ctx.moveTo(-armBall.r * 0.6, -armBall.r * 0.22);
+    ctx.lineTo(-armBall.r * 0.78, -armBall.r * 0.48);
+    ctx.stroke();
+    ctx.restore();
+
+    // Right twig (with optional minimalist broom)
+    ctx.save();
+    ctx.translate(armBall.x + armBall.r * 0.86, armBall.y - armBall.r * 0.08);
+    ctx.rotate(baseAngle - wave);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(armBall.r * 0.88, -armBall.r * 0.32);
+    ctx.moveTo(armBall.r * 0.6, -armBall.r * 0.22);
+    ctx.lineTo(armBall.r * 0.78, -armBall.r * 0.48);
+    ctx.stroke();
+
+    if (armsType === 'broom') {
+      ctx.save();
+      ctx.translate(armBall.r * 0.68, -armBall.r * 0.25);
+      ctx.rotate(-(baseAngle - wave) + 0.16);
+      const hLen = Math.max(38, armBall.r * 2.1);
+      ctx.strokeStyle = '#9c7f62';
+      ctx.lineWidth = Math.max(2, armBall.r * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(0, -hLen * 0.58);
+      ctx.lineTo(0, hLen * 0.48);
+      ctx.stroke();
+
+      const topY = -hLen * 0.58;
+      const bw = Math.max(8, armBall.r * 0.42);
+      const bh = Math.max(13, armBall.r * 0.62);
+      ctx.fillStyle = '#c8a66e';
+      ctx.strokeStyle = '#9e7e4c';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-bw * 0.32, topY + 2);
+      ctx.lineTo(-bw * 0.85, topY - bh);
+      ctx.lineTo(bw * 0.85, topY - bh);
+      ctx.lineTo(bw * 0.32, topY + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = stack.hatColor || '#7c624c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-bw * 0.38, topY);
+      ctx.lineTo(bw * 0.38, topY);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawSnowmanFace(ctx, stack, r) {
+    const faceType = stack.face || 'smile';
+    const noseType = stack.nose || 'carrot';
+    const eyeX = r * 0.3;
+    const eyeY = -r * 0.18;
+    const eyeR = Math.max(1.5, r * 0.1);
+    const eyeScaleY = stack.blinkPhase > 0.3 ? 0.18 : 1;
+
+    if (faceType === 'happy') {
+      ctx.fillStyle = 'rgba(235, 138, 148, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.44, r * 0.08, r * 0.17, r * 0.11, 0, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.44, r * 0.08, r * 0.17, r * 0.11, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#2f3a47';
+    ctx.strokeStyle = '#2f3a47';
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * eyeX, eyeY);
+      if (faceType === 'happy' && eyeScaleY > 0.5) {
+        ctx.lineWidth = Math.max(1.4, r * 0.08);
+        ctx.beginPath();
+        ctx.arc(0, eyeR * 0.35, eyeR * 1.05, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      } else {
+        ctx.scale(1, eyeScaleY);
+        ctx.beginPath();
+        ctx.arc(0, 0, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (faceType === 'serious') {
+      ctx.lineWidth = Math.max(1.3, r * 0.075);
+      ctx.beginPath();
+      ctx.moveTo(-eyeX - r * 0.14, eyeY - r * 0.22);
+      ctx.lineTo(-eyeX + r * 0.14, eyeY - r * 0.14);
+      ctx.moveTo(eyeX + r * 0.14, eyeY - r * 0.22);
+      ctx.lineTo(eyeX - r * 0.14, eyeY - r * 0.14);
+      ctx.stroke();
+    } else if (faceType === 'surprised') {
+      ctx.lineWidth = Math.max(1.2, r * 0.065);
+      ctx.beginPath();
+      ctx.arc(-eyeX, eyeY - r * 0.14, r * 0.13, Math.PI * 1.2, Math.PI * 1.8);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY - r * 0.14, r * 0.13, Math.PI * 1.2, Math.PI * 1.8);
+      ctx.stroke();
+    }
+
+    // Nose
+    if (noseType === 'carrot') {
+      ctx.fillStyle = '#e8833a';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.04);
+      ctx.lineTo(r * 0.62, r * 0.07);
+      ctx.lineTo(0, r * 0.16);
+      ctx.closePath();
+      ctx.fill();
+    } else if (noseType === 'long') {
+      ctx.fillStyle = '#e8833a';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.06);
+      ctx.lineTo(r * 0.98, r * 0.05);
+      ctx.lineTo(0, r * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(182, 86, 22, 0.35)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.28, 0);
+      ctx.lineTo(r * 0.28, r * 0.11);
+      ctx.moveTo(r * 0.56, r * 0.02);
+      ctx.lineTo(r * 0.56, r * 0.09);
+      ctx.stroke();
+    } else if (noseType === 'coal') {
+      ctx.fillStyle = '#2f3a47';
+      ctx.beginPath();
+      ctx.arc(0, r * 0.05, Math.max(1.8, r * 0.13), 0, Math.PI * 2);
+      ctx.fill();
+    } else if (noseType === 'icicle') {
+      ctx.fillStyle = 'rgba(155, 210, 245, 0.85)';
+      ctx.strokeStyle = 'rgba(104, 168, 214, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.05);
+      ctx.lineTo(r * 0.72, r * 0.12);
+      ctx.lineTo(0, r * 0.14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(r * 0.06, -r * 0.01);
+      ctx.lineTo(r * 0.45, r * 0.08);
+      ctx.stroke();
+    }
+
+    // Mouth
+    ctx.fillStyle = '#394654';
+    ctx.strokeStyle = '#394654';
+    const dotR = Math.max(1, r * 0.055);
+    if (faceType === 'smile') {
+      for (let i = -2; i <= 2; i++) {
+        const ang = (i / 2) * 0.68;
+        ctx.beginPath();
+        ctx.arc(Math.sin(ang) * r * 0.34, r * 0.25 + Math.cos(ang) * r * 0.14, dotR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (faceType === 'happy') {
+      ctx.lineWidth = Math.max(1.5, r * 0.075);
+      ctx.beginPath();
+      ctx.arc(0, r * 0.2, r * 0.32, 0.18 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+    } else if (faceType === 'serious') {
+      ctx.lineWidth = Math.max(1.5, r * 0.075);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.24, r * 0.34);
+      ctx.lineTo(r * 0.24, r * 0.34);
+      ctx.stroke();
+    } else if (faceType === 'surprised') {
+      ctx.lineWidth = Math.max(1.4, r * 0.07);
+      ctx.beginPath();
+      ctx.arc(0, r * 0.35, Math.max(2, r * 0.13), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawSnowmanHat(ctx, stack, r) {
+    const hatColor = stack.hatColor || '#c95b5b';
+    const capAmt = stack.snowCap > 0.05 ? Math.min(1, stack.snowCap) : 0;
+
+    if (!stack.hat || stack.hat === 'none') {
+      if (capAmt > 0) {
+        const span = 0.24 + capAmt * 0.14;
+        drawSnowArc(ctx, 0, 0, r, Math.PI * (1.5 - span), Math.PI * (1.5 + span), r * (0.045 + 0.08 * capAmt));
+      }
+      return;
+    }
+
+    if (stack.hat === 'beanie') {
+      ctx.save();
+      ctx.translate(0, -r * 0.66);
+      ctx.rotate(-0.05);
+      ctx.fillStyle = hatColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.84, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      if (capAmt > 0) {
+        const span = 0.22 + capAmt * 0.12;
+        drawSnowArc(ctx, 0, 0, r * 0.84, Math.PI * (1.5 - span), Math.PI * (1.5 + span), r * (0.04 + 0.075 * capAmt));
+      }
+
+      ctx.fillStyle = '#f8fbff';
+      ctx.strokeStyle = 'rgba(166, 188, 212, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.88, -r * 0.14, r * 1.76, r * 0.28, r * 0.14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.9, r * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (stack.hat === 'santa') {
+      ctx.save();
+      ctx.translate(0, -r * 0.66);
+      ctx.rotate(-0.04);
+      ctx.fillStyle = hatColor;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.82, 0);
+      ctx.quadraticCurveTo(-r * 0.15, -r * 1.35, r * 0.72, -r * 0.92);
+      ctx.quadraticCurveTo(r * 1.05, -r * 0.72, r * 1.04, -r * 0.26);
+      ctx.quadraticCurveTo(r * 0.68, -r * 0.42, r * 0.78, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      if (capAmt > 0) {
+        const h = r * (0.045 + 0.07 * capAmt);
+        ctx.fillStyle = '#f6faff';
+        ctx.strokeStyle = 'rgba(176, 198, 222, 0.5)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.44, -r * 0.66);
+        ctx.quadraticCurveTo(r * 0.02, -r * 1.16 - h, r * 0.56, -r * 0.95);
+        ctx.quadraticCurveTo(r * 0.02, -r * 1.08, -r * 0.44, -r * 0.66);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#f8fbff';
+      ctx.strokeStyle = 'rgba(166, 188, 212, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.9, -r * 0.15, r * 1.78, r * 0.3, r * 0.15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(r * 1.05, -r * 0.2, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (stack.hat === 'earmuffs') {
+      ctx.save();
+      ctx.strokeStyle = '#4a5a6c';
+      ctx.lineWidth = Math.max(1.8, r * 0.1);
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.04, r * 1.03, Math.PI * 1.04, Math.PI * 1.96);
+      ctx.stroke();
+
+      if (capAmt > 0) {
+        const span = 0.2 + capAmt * 0.12;
+        drawSnowArc(ctx, 0, -r * 0.04, r * 1.04, Math.PI * (1.5 - span), Math.PI * (1.5 + span), r * (0.04 + 0.075 * capAmt));
+      }
+
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = hatColor;
+        ctx.beginPath();
+        ctx.ellipse(side * r * 1.0, -r * 0.04, r * 0.24, r * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(side * r * 0.96, -r * 0.12, r * 0.09, r * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (stack.hat === 'bucket') {
+      ctx.save();
+      ctx.translate(0, -r * 0.76);
+      ctx.rotate(0.12);
+      ctx.fillStyle = '#9aaec2';
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.74, 0);
+      ctx.lineTo(-r * 0.52, -r * 0.88);
+      ctx.lineTo(r * 0.52, -r * 0.88);
+      ctx.lineTo(r * 0.74, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#73899e';
+      ctx.lineWidth = Math.max(1.4, r * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.78, 0);
+      ctx.lineTo(r * 0.78, 0);
+      ctx.stroke();
+
+      if (capAmt > 0) drawFlatSnowCap(ctx, -r * 0.88, r * 0.5, r * (0.055 + 0.11 * capAmt));
+      ctx.restore();
+    } else if (stack.hat === 'tophat') {
+      ctx.save();
+      ctx.translate(0, -r * 0.8);
+      ctx.rotate(-0.06);
+      ctx.fillStyle = '#394654';
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.88, -r * 0.1, r * 1.76, r * 0.2, r * 0.09);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.56, -r * 0.86, r * 1.12, r * 0.8, r * 0.1);
+      ctx.fill();
+      ctx.fillStyle = hatColor;
+      ctx.fillRect(-r * 0.56, -r * 0.26, r * 1.12, r * 0.14);
+
+      if (capAmt > 0) drawFlatSnowCap(ctx, -r * 0.86, r * 0.54, r * (0.05 + 0.1 * capAmt));
+      ctx.restore();
+    }
+  }
+
+  function drawSnowmanDetails(ctx, stack) {
+    const count = stack.balls.length;
+    if (count < 2) return;
+
+    const p = Math.min(1, stack.anim);
+    const s = p < 1 ? 1 - Math.pow(1 - p, 3) : 1;
+    const head = stack.balls[count - 1];
+    const upperBody = stack.balls[count - 2];
+
+    ctx.save();
+    ctx.globalAlpha = s;
+
+    drawSnowmanArms(ctx, stack, upperBody, s);
+
+    // Buttons on lower & intermediate tiers
+    ctx.fillStyle = stack.buttonColor || '#394654';
+    for (let i = 0; i <= count - 2; i++) {
+      const tierBall = stack.balls[i];
+      const btnR = Math.max(1.5, Math.min(3.2, tierBall.r * 0.082));
+      const offsets = tierBall.r >= 17 ? [-0.21, 0.21] : [0];
+      for (const oy of offsets) {
+        ctx.beginPath();
+        ctx.arc(tierBall.x, tierBall.y + oy * tierBall.r, btnR * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Minimalist thin scarf
+    if (stack.scarf) {
+      const neckY = head.y + head.r * 0.8;
+      const neckW = head.r * 0.86;
+      const scarfH = Math.max(4, head.r * 0.24);
+      ctx.save();
+      ctx.translate(head.x, neckY);
+      ctx.scale(s, s);
+      ctx.fillStyle = stack.scarf;
+      ctx.beginPath();
+      ctx.roundRect(-neckW, -scarfH * 0.5, neckW * 2, scarfH, scarfH * 0.5);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(neckW * 0.18, 0, scarfH * 0.88, scarfH * 2.1, scarfH * 0.4);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Face & hat in head-local coordinates
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    ctx.scale(s, s);
+    drawSnowmanFace(ctx, stack, head.r);
+    drawSnowmanHat(ctx, stack, head.r);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function drawSelectionAura(ctx, stack) {
+    ctx.save();
+    for (const b of stack.balls) {
+      const glowR = b.r * 1.55;
+      const aura = ctx.createRadialGradient(b.x, b.y, b.r * 0.72, b.x, b.y, glowR);
+      aura.addColorStop(0, 'rgba(136, 174, 214, 0.24)');
+      aura.addColorStop(0.55, 'rgba(156, 192, 228, 0.1)');
+      aura.addColorStop(1, 'rgba(156, 192, 228, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawShovel(ctx) {
+    if (state.tool !== 'shovel' || !state.shovel.visible) return;
+
+    const { x, y, tilt, load, maxLoad, active } = state.shovel;
+    const dip = active ? 0.14 : 0;
+    const surfY = SD.snow.getSurfaceY(x);
+    const distToSnow = surfY - (y + 14);
+
+    ctx.save();
+
+    if (distToSnow >= -22 && distToSnow < 46) {
+      const closeness = 1 - Math.max(0, distToSnow) / 46;
+      const shadowY = Math.min(state.height - 2, Math.max(surfY + 2, y + 14));
+      ctx.fillStyle = `rgba(136, 160, 188, ${(0.22 * closeness).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(x - 1, shadowY, 20 + closeness * 6, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.translate(x, y);
+    ctx.rotate(tilt + dip);
+
+    // Light-wood shaft & D-grip
+    ctx.save();
+    ctx.translate(5, -8);
+    ctx.rotate(-0.62);
+    const shaftLen = 46;
+    const shaftW = 5.2;
+    const woodGrad = ctx.createLinearGradient(-shaftW * 0.5, 0, shaftW * 0.5, 0);
+    woodGrad.addColorStop(0, '#a08468');
+    woodGrad.addColorStop(0.45, '#d6bda3');
+    woodGrad.addColorStop(1, '#8f7358');
+    ctx.fillStyle = woodGrad;
+    ctx.beginPath();
+    ctx.roundRect(-shaftW * 0.5, -shaftLen, shaftW, shaftLen + 2, 2.5);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 250, 242, 0.36)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-0.7, -shaftLen + 3);
+    ctx.lineTo(-0.7, -4);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#4a5a6c';
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-7.5, -shaftLen - 8);
+    ctx.lineTo(7.5, -shaftLen - 8);
+    ctx.quadraticCurveTo(9, -shaftLen - 1, 0, -shaftLen + 1);
+    ctx.quadraticCurveTo(-9, -shaftLen - 1, -7.5, -shaftLen - 8);
+    ctx.stroke();
+
+    ctx.fillStyle = '#9aaec2';
+    ctx.beginPath();
+    ctx.roundRect(-3.6, -5.5, 7.2, 6.5, 1.5);
+    ctx.fill();
+    ctx.restore();
+
+    // Matte graphite scoop blade
+    const bladeGrad = ctx.createLinearGradient(-20, -14, 18, 15);
+    bladeGrad.addColorStop(0, '#5a6d82');
+    bladeGrad.addColorStop(0.5, '#465668');
+    bladeGrad.addColorStop(1, '#364454');
+
+    ctx.fillStyle = bladeGrad;
+    ctx.strokeStyle = '#2f3b49';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-19, -9);
+    ctx.quadraticCurveTo(-4, -14, 14, -13);
+    ctx.lineTo(18, 8);
+    ctx.quadraticCurveTo(0, 16, -18, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#cfdbe8';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-17.5, 9.6);
+    ctx.quadraticCurveTo(0, 15.6, 17.2, 7.8);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.2;
+    for (const rx of [-8, 0, 8]) {
+      ctx.beginPath();
+      ctx.moveTo(rx - 1, -8.5);
+      ctx.lineTo(rx + 1, 6.5);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-15, -6.5);
+    ctx.quadraticCurveTo(-2, -10.5, 11, -10);
+    ctx.stroke();
+
+    // Fluffy snow heap on blade
+    if (load > 10) {
+      const ratio = Math.min(1, load / maxLoad);
+      const wScale = 0.65 + ratio * 0.62;
+      const hScale = 0.45 + ratio * 0.95;
+
+      ctx.save();
+      ctx.translate(-1, 1);
+      const snowGrad = ctx.createRadialGradient(-4, -8 * hScale, 2, 0, -2, 22 * wScale);
+      snowGrad.addColorStop(0, '#ffffff');
+      snowGrad.addColorStop(0.65, '#eef4fa');
+      snowGrad.addColorStop(1, '#d9e5f2');
+
+      ctx.fillStyle = snowGrad;
+      ctx.strokeStyle = 'rgba(164, 186, 210, 0.72)';
+      ctx.lineWidth = 1.1;
+
+      ctx.beginPath();
+      ctx.moveTo(-17 * wScale, 4);
+      ctx.quadraticCurveTo(-16 * wScale, -6 * hScale, -7 * wScale, -8 * hScale);
+      ctx.quadraticCurveTo(-1 * wScale, -16 * hScale, 7 * wScale, -9 * hScale);
+      ctx.quadraticCurveTo(16 * wScale, -7 * hScale, 16 * wScale, 3);
+      ctx.quadraticCurveTo(0, 9, -17 * wScale, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-6 * wScale, -7.5 * hScale);
+      ctx.quadraticCurveTo(-1 * wScale, -12.5 * hScale, 5 * wScale, -8 * hScale);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawFlakesAndParticles(ctx) {
+    for (let i = 0; i < state.flakes.length; i++) {
+      const f = state.flakes[i];
+      ctx.fillStyle = `rgba(196, 213, 232, ${f.alpha})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = 0; i < state.particles.length; i++) {
+      const p = state.particles[i];
+      ctx.fillStyle = 'rgba(205, 220, 237, 0.9)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  SD.render = function render(ctx) {
+    ctx.save();
+    ctx.scale(state.dpr, state.dpr);
+
+    ctx.fillStyle = '#fcfdff';
+    ctx.fillRect(0, 0, state.width, state.height);
+
+    // Standing & airborne snowmen drawn before snowdrift so rising snow naturally buries them
+    for (const stack of state.stacks) {
+      if (stack === state.pointer.dragStack) continue;
+      if (state.styleOpen && state.selectedStackId === stack.id && stack.balls.length > 0) {
+        drawSelectionAura(ctx, stack);
+      }
+      for (const b of stack.balls) drawSnowball(ctx, b);
+      drawSnowmanDetails(ctx, stack);
+    }
+
+    // Free snowballs (and rolling ball nestled in snow)
+    for (const b of state.balls) {
+      if (b.stackId === null && (b !== state.pointer.ball || state.pointer.mode === 'roll')) {
+        drawSnowball(ctx, b);
+      }
+    }
+
+    // Foreground snowdrift
+    drawSnowdrift(ctx);
+
+    // Carried snowball or snowman stack on top of snowdrift
+    if (state.pointer.active && state.pointer.dragStack) {
+      for (const b of state.pointer.dragStack.balls) drawSnowball(ctx, b);
+      drawSnowmanDetails(ctx, state.pointer.dragStack);
+    } else if (
+      state.pointer.active &&
+      state.pointer.mode === 'drag' &&
+      state.pointer.ball &&
+      state.pointer.ball.stackId === null
+    ) {
+      drawSnowball(ctx, state.pointer.ball);
+    }
+
+    drawFlakesAndParticles(ctx);
+    drawShovel(ctx);
+
+    ctx.restore();
+  };
+})();
