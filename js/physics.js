@@ -8,10 +8,10 @@
     const w = state.width;
     if (b.x < b.r) {
       b.x = b.r;
-      if (b.vx < 0) b.vx = -b.vx * 0.25;
+      if (b.vx < 0) b.vx = -b.vx * 0.42;
     } else if (b.x > w - b.r) {
       b.x = w - b.r;
-      if (b.vx > 0) b.vx = -b.vx * 0.25;
+      if (b.vx > 0) b.vx = -b.vx * 0.42;
     }
 
     if (b.y < b.r) {
@@ -203,11 +203,11 @@
               continue;
             }
 
-            // Impact between two free snowballs
+            // Impact between two free snowballs: shatter only on truly violent collisions
             if (approach > CONFIG.BALL_SHATTER_SPEED) {
               const speedA = Math.hypot(a.vx, a.vy);
               const speedB = Math.hypot(b.vx, b.vy);
-              if (speedA > 240 && speedB > 240) {
+              if (speedA > 520 && speedB > 520) {
                 shatterSet.add(a);
                 shatterSet.add(b);
               } else if (speedA >= speedB) {
@@ -226,7 +226,7 @@
               continue;
             }
 
-            const restitution = approach > 40 ? 0.35 : 0;
+            const restitution = approach > 35 ? 0.38 : 0;
             const jImp = (-(1 + restitution) * velAlongNormal) / invSum;
             a.vx -= jImp * nx * invA;
             a.vy -= jImp * ny * invA;
@@ -236,16 +236,16 @@
             const tx = -ny;
             const ty = nx;
             const vt = rvx * tx + rvy * ty;
-            const jt = (-vt * 0.14) / invSum;
+            const jt = (-vt * 0.12) / invSum;
             a.vx -= jt * tx * invA;
             a.vy -= jt * ty * invA;
             b.vx += jt * tx * invB;
             b.vy += jt * ty * invB;
 
-            if (approach > 120) {
-              SD.snow.spawnSnowParticles(a.x + nx * a.r, a.y + ny * a.r, 4, 0.45, 0);
-              a.squash = Math.min(0.2, approach / 1700);
-              b.squash = Math.min(0.2, approach / 1700);
+            if (approach > 140) {
+              SD.snow.spawnSnowParticles(a.x + nx * a.r, a.y + ny * a.r, 4, 0.42, 0);
+              a.squash = Math.min(0.18, approach / 2000);
+              b.squash = Math.min(0.18, approach / 2000);
             }
           }
         }
@@ -284,34 +284,67 @@
       const floorY = state.height - b.r;
       const restY = SD.snow.getRestY(b.x, b.r);
 
-      // Grounded snowball: one-way gravity (never lifted by rising snow)
+      // Grounded snowball: smooth slope rolling with one-way gravity
       if (b.grounded && b.vy >= 0) {
-        if (b.y < restY - 1.5) {
+        if (b.y < restY - 2.5) {
           b.grounded = false;
         } else {
+          const slope = SD.snow.getSmoothedSlope(b.x, b.r * 0.6);
+          const slopeLen = Math.hypot(1, slope);
+          const sinSlope = slope / slopeLen;
+          const cosSlope = 1 / slopeLen;
+
+          // Gravity component along terrain tangent (naturally rolls downhill, slows uphill)
           b.vy = 0;
-          const slope = SD.snow.getSurfaceSlope(b.x);
-          b.vx += slope * 140 * dt;
-          b.vx *= Math.pow(0.92, dt * 60);
-          if (Math.abs(b.vx) < 3) b.vx = 0;
+          b.vx += CONFIG.GRAVITY * sinSlope * cosSlope * 0.48 * dt;
+          // Smooth rolling inertia & snow resistance (gradual deceleration, no abrupt stop)
+          b.vx *= Math.pow(0.966, dt * 60);
+          if (Math.abs(b.vx) < 2.2 && Math.abs(sinSlope) < 0.04) b.vx = 0;
 
+          const prevX = b.x;
           b.x += b.vx * dt;
-          b.rot += (b.vx * dt) / Math.max(10, b.r);
+          b.omega = b.vx / Math.max(8, b.r);
+          b.rot += b.omega * dt;
 
+          // Wall bounce (shatter only on extreme direct impact)
           if (b.x < b.r) {
+            if (Math.abs(b.vx) > CONFIG.WALL_SHATTER_SPEED) {
+              SD.snowman.dissolveBall(b, 1.15);
+              continue;
+            }
             b.x = b.r;
-            b.vx = Math.abs(b.vx) * 0.25;
+            b.vx = Math.abs(b.vx) * 0.45;
           } else if (b.x > w - b.r) {
+            if (Math.abs(b.vx) > CONFIG.WALL_SHATTER_SPEED) {
+              SD.snowman.dissolveBall(b, 1.15);
+              continue;
+            }
             b.x = w - b.r;
-            b.vx = -Math.abs(b.vx) * 0.25;
+            b.vx = -Math.abs(b.vx) * 0.45;
           }
 
+          const moved = Math.abs(b.x - prevX);
           const newRestY = SD.snow.getRestY(b.x, b.r);
-          if (b.y < newRestY - 1.5) {
+
+          if (b.y < newRestY - 3) {
+            // Rolled over a steep drop or dug hole -> fall smoothly
             b.grounded = false;
-          } else if (b.y > newRestY && Math.abs(b.vx) >= 18) {
-            b.y += (newRestY - b.y) * Math.min(1, dt * 8);
+          } else if (Math.abs(b.vx) >= 12) {
+            // Actively rolling: follow terrain smoothly, carve a shallow track, and gradually grow
+            b.y += (newRestY - b.y) * Math.min(1, dt * 14);
+            if (moved > 0.35 && b.r < CONFIG.MAX_RADIUS && SD.snow.getThicknessAt(b.x) > 1.2) {
+              const scooped = SD.snow.scoopSnowAt(
+                b.x,
+                Math.max(10, b.r * 0.72),
+                Math.min(0.65, moved * 0.042)
+              );
+              if (scooped > 0) {
+                b.volume += scooped * 1.15;
+                b.r = SD.snowman.radiusFromVolume(b.volume);
+              }
+            }
           }
+          // Stationary balls keep their buried y (one-way gravity)
           if (b.y > floorY) b.y = floorY;
           continue;
         }
@@ -320,21 +353,33 @@
       // Airborne snowball integration
       const prevY = b.y;
       b.vy += CONFIG.GRAVITY * dt;
-      b.vx *= Math.pow(0.992, dt * 60);
+      b.vx *= Math.pow(0.994, dt * 60);
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      b.rot += (b.vx * dt) / Math.max(10, b.r);
+      b.omega = b.vx / Math.max(10, b.r);
+      b.rot += b.omega * dt;
 
       if (Math.hypot(b.vx, b.vy) > 250) {
         SD.snow.disturbFlakes(b.x, b.y, b.vx, b.vy, b.r + 68, 0.28);
       }
 
+      // Left / right screen walls (shatter only on extreme fast throw)
       if (b.x < b.r) {
+        if (Math.abs(b.vx) > CONFIG.WALL_SHATTER_SPEED) {
+          SD.snowman.dissolveBall(b, 1.2);
+          continue;
+        }
         b.x = b.r;
-        b.vx = Math.abs(b.vx) * 0.25;
+        b.vx = Math.abs(b.vx) * 0.45;
+        b.squash = Math.min(0.18, Math.abs(b.vx) / 1800);
       } else if (b.x > w - b.r) {
+        if (Math.abs(b.vx) > CONFIG.WALL_SHATTER_SPEED) {
+          SD.snowman.dissolveBall(b, 1.2);
+          continue;
+        }
         b.x = w - b.r;
-        b.vx = -Math.abs(b.vx) * 0.25;
+        b.vx = -Math.abs(b.vx) * 0.45;
+        b.squash = Math.min(0.18, Math.abs(b.vx) / 1800);
       }
 
       if (b.vy > 0) {
@@ -345,25 +390,42 @@
         }
       }
 
+      // Snowdrift / floor landing projected onto terrain normal & tangent
       const landSurfY = SD.snow.getSurfaceY(b.x);
       const landRestY = SD.snow.getRestY(b.x, b.r);
       if (b.vy >= 0 && b.y >= landRestY) {
-        const impactSpeed = Math.hypot(b.vx, b.vy);
-        b.y = prevY <= landRestY + 2 ? landRestY : Math.min(floorY, b.y);
+        const slope = SD.snow.getSmoothedSlope(b.x, b.r * 0.6);
+        const len = Math.hypot(1, slope);
+        const tx = 1 / len;
+        const ty = slope / len;
+        // Upward normal pointing into sky
+        const nx = slope / len;
+        const ny = -1 / len;
 
-        if (impactSpeed > CONFIG.SHATTER_SPEED) {
-          SD.snowman.dissolveBall(b, Math.min(1.4, impactSpeed / 580));
+        // Normal impact speed (only downward component into the snow counts toward shattering)
+        const normalApproach = -(b.vx * nx + b.vy * ny);
+        const tangentSpeed = b.vx * tx + b.vy * ty;
+
+        b.y = prevY <= landRestY + 3 ? landRestY : Math.min(floorY, b.y);
+
+        // Shatter ONLY on genuinely hard downward slam
+        if (normalApproach > CONFIG.SHATTER_SPEED) {
+          SD.snowman.dissolveBall(b, Math.min(1.4, normalApproach / 720));
           continue;
         }
 
-        if (b.vy > 130) {
-          const slope = SD.snow.getSurfaceSlope(b.x);
-          b.vy = -b.vy * 0.22;
-          b.vx = b.vx * 0.7 + slope * b.vy * 0.18;
-          b.squash = Math.min(0.24, impactSpeed / 1800);
-          SD.snow.spawnSnowParticles(b.x, landSurfY, 6, 0.55, 0);
+        if (normalApproach > 175) {
+          const bounce = normalApproach * 0.24;
+          const roll = tangentSpeed * 0.86;
+          b.vx = roll * tx + bounce * nx;
+          b.vy = roll * ty + bounce * ny;
+          b.squash = Math.min(0.22, normalApproach / 2000);
+          SD.snow.spawnSnowParticles(b.x, landSurfY, 5, 0.48, 0);
+          SD.sound.playCrunch(Math.min(0.7, normalApproach / 600));
           b.grounded = false;
         } else {
+          // Smooth transition into rolling along the snowdrift
+          b.vx = tangentSpeed * 0.92;
           b.vy = 0;
           b.grounded = true;
         }

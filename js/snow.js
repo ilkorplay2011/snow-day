@@ -44,6 +44,13 @@
     return (yR - yL) / (CONFIG.STEP * 2);
   }
 
+  function getSmoothedSlope(x, spanPx = 14) {
+    const span = Math.max(CONFIG.STEP * 2, spanPx);
+    const yL = getSurfaceY(x - span);
+    const yR = getSurfaceY(x + span);
+    return Math.max(-1.4, Math.min(1.4, (yR - yL) / (span * 2)));
+  }
+
   function getRestY(x, r) {
     return Math.min(state.height - r, getSurfaceY(x) - r * CONFIG.SNOW_SINK_RATIO);
   }
@@ -100,16 +107,16 @@
   }
 
   function createFlake(spreadY = false) {
-    const depth = Math.random();
+    const depth = Math.random(); // 0 = tiny distant speck, 1 = crisp near flake
     return {
       x: Math.random() * (state.width + 80) - 40,
       y: spreadY ? -Math.random() * state.height * 0.85 : -6 - Math.random() * 40,
-      r: 1.3 + depth * 2.4,
-      speedY: 36 + depth * 58 + Math.random() * 16,
-      swayAmp: 8 + (1 - depth) * 14,
-      swaySpeed: 0.8 + Math.random() * 1.2,
+      r: 0.95 + depth * 1.55,
+      speedY: 22 + depth * 44 + Math.random() * 10,
+      swayAmp: 6 + (1 - depth) * 11,
+      swaySpeed: 0.65 + Math.random() * 0.9,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.52 + depth * 0.42,
+      alpha: 0.36 + depth * 0.42,
       depth,
       vx: 0,
       vy: 0
@@ -253,6 +260,7 @@
     getThicknessAt,
     getSurfaceY,
     getSurfaceSlope,
+    getSmoothedSlope,
     getRestY,
     addSnowAt,
     scoopSnowAt,

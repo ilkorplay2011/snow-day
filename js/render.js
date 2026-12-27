@@ -4,50 +4,219 @@
   const SD = (window.SnowDay = window.SnowDay || {});
   const { CONFIG, state } = SD;
 
+  let snowGrainPattern = null;
+
+  function getSnowGrainPattern(ctx) {
+    if (snowGrainPattern) return snowGrainPattern;
+    const tile = document.createElement('canvas');
+    tile.width = 128;
+    tile.height = 128;
+    const tctx = tile.getContext('2d');
+
+    // Fine velvety matte snow powder texture (micro-speckles like real fresh snow)
+    for (let i = 0; i < 900; i++) {
+      const gx = Math.random() * 128;
+      const gy = Math.random() * 128;
+      const gr = 0.45 + Math.random() * 0.85;
+      const isLight = Math.random() > 0.48;
+      tctx.fillStyle = isLight
+        ? `rgba(255, 255, 255, ${(0.22 + Math.random() * 0.32).toFixed(3)})`
+        : `rgba(166, 188, 220, ${(0.07 + Math.random() * 0.13).toFixed(3)})`;
+      tctx.fillRect(gx, gy, gr, gr);
+    }
+
+    snowGrainPattern = ctx.createPattern(tile, 'repeat');
+    return snowGrainPattern;
+  }
+
+  function drawBackground(ctx) {
+    // Pure crisp white background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, state.width, state.height);
+  }
+
+  function sampleSmoothedHeight(idx) {
+    const cols = state.cols;
+    const i_2 = Math.max(0, idx - 2);
+    const i_1 = Math.max(0, idx - 1);
+    const i0 = Math.min(cols - 1, idx);
+    const i1 = Math.min(cols - 1, idx + 1);
+    const i2 = Math.min(cols - 1, idx + 2);
+    return (
+      (state.heights[i_2] +
+        state.heights[i_1] * 2 +
+        state.heights[i0] * 3 +
+        state.heights[i1] * 2 +
+        state.heights[i2]) /
+      9
+    );
+  }
+
+  function traceSmoothDriftCrest(ctx, stride, offsetX = 0, heightScale = 1, offsetY = 0) {
+    const h = state.height;
+    const cols = state.cols;
+    const sampleY = (idx) => h - sampleSmoothedHeight(idx) * heightScale + offsetY;
+
+    ctx.moveTo(0, sampleY(0));
+    let prevX = 0;
+    let prevY = sampleY(0);
+    for (let i = stride; i < cols; i += stride) {
+      const x = i * CONFIG.STEP + offsetX;
+      const y = sampleY(i);
+      ctx.quadraticCurveTo(prevX, prevY, (prevX + x) * 0.5, (prevY + y) * 0.5);
+      prevX = x;
+      prevY = y;
+    }
+    ctx.lineTo(state.width, sampleY(cols - 1));
+  }
+
   function drawSnowdrift(ctx) {
     const h = state.height;
     const w = state.width;
     const cols = state.cols;
     if (cols < 2) return;
 
-    let hasSnow = false;
+    let maxH = 0;
     for (let i = 0; i < cols; i++) {
-      if (state.heights[i] > 0.2) {
-        hasSnow = true;
-        break;
-      }
+      if (state.heights[i] > maxH) maxH = state.heights[i];
     }
-    if (!hasSnow) return;
+    if (maxH <= 0.2) return;
 
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    ctx.lineTo(0, h - state.heights[0]);
-    for (let i = 0; i < cols - 1; i++) {
-      const x0 = i * CONFIG.STEP;
-      const y0 = h - state.heights[i];
-      const x1 = (i + 1) * CONFIG.STEP;
-      const y1 = h - state.heights[i + 1];
-      ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+    const stride = 2;
+    const topY = Math.max(0, h - maxH - 18);
+    const grain = getSnowGrainPattern(ctx);
+
+    // 0. Subtle secondary back-ridge derived from real accumulated snow (gives layered 3D depth)
+    if (maxH > 10) {
+      ctx.save();
+      ctx.beginPath();
+      traceSmoothDriftCrest(ctx, 4, -18, 1.07, -3);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+
+      const backGrad = ctx.createLinearGradient(0, topY, 0, h);
+      backGrad.addColorStop(0, '#eef4fc');
+      backGrad.addColorStop(0.5, '#e2ecf9');
+      backGrad.addColorStop(1, '#d6e3f5');
+      ctx.fillStyle = backGrad;
+      ctx.fill();
+
+      if (grain) {
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = grain;
+        ctx.fillRect(0, topY, w, h - topY);
+        ctx.restore();
+      }
+
+      ctx.beginPath();
+      traceSmoothDriftCrest(ctx, 4, -18, 1.07, -3);
+      ctx.strokeStyle = 'rgba(202, 218, 238, 0.72)';
+      ctx.lineWidth = 1.1;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
     }
-    ctx.lineTo(w, h - state.heights[cols - 1]);
+
+    // 1. Main foreground snowdrift body
+    ctx.save();
+    ctx.beginPath();
+    traceSmoothDriftCrest(ctx, stride);
     ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
     ctx.closePath();
 
-    ctx.fillStyle = 'rgba(237, 243, 249, 0.94)';
+    const driftGrad = ctx.createLinearGradient(0, topY, 0, h);
+    driftGrad.addColorStop(0, '#ffffff');
+    driftGrad.addColorStop(0.24, '#f6faff');
+    driftGrad.addColorStop(0.68, '#e8f1fb');
+    driftGrad.addColorStop(1, '#d8e6f6');
+    ctx.fillStyle = driftGrad;
     ctx.fill();
 
-    ctx.beginPath();
-    ctx.moveTo(0, h - state.heights[0]);
-    for (let i = 0; i < cols - 1; i++) {
+    // 2. Clip interior for real-time 3D directional slope shading & powder grain
+    ctx.save();
+    ctx.clip();
+
+    // Directional top-left lighting: left slopes catch bright light, right slopes cast soft cool-blue 3D volume
+    const segStep = 3;
+    const dxPx = segStep * CONFIG.STEP;
+    for (let i = 0; i < cols - segStep; i += segStep) {
       const x0 = i * CONFIG.STEP;
-      const y0 = h - state.heights[i];
-      const x1 = (i + 1) * CONFIG.STEP;
-      const y1 = h - state.heights[i + 1];
-      ctx.quadraticCurveTo(x0, y0, (x0 + x1) * 0.5, (y0 + y1) * 0.5);
+      const x1 = (i + segStep) * CONFIG.STEP;
+      const h0 = sampleSmoothedHeight(i);
+      const h1 = sampleSmoothedHeight(i + segStep);
+      if (h0 < 1.5 && h1 < 1.5) continue;
+
+      const y0 = h - h0;
+      const y1 = h - h1;
+      const slope = (y1 - y0) / dxPx; // >0 = right-facing shadowed slope, <0 = sunlit left slope
+      const depthSpan = Math.max(26, Math.min(115, (h0 + h1) * 0.55));
+
+      if (slope > 0.03) {
+        // Right-facing shadowed snow facet
+        const shadeAlpha = Math.min(0.42, slope * 0.55);
+        const slant = Math.min(42, depthSpan * 0.42);
+        const fGrad = ctx.createLinearGradient(x0, y0, x0 + slant, y0 + depthSpan);
+        fGrad.addColorStop(0, `rgba(182, 202, 232, ${shadeAlpha.toFixed(3)})`);
+        fGrad.addColorStop(0.55, `rgba(196, 214, 238, ${(shadeAlpha * 0.45).toFixed(3)})`);
+        fGrad.addColorStop(1, 'rgba(196, 214, 238, 0)');
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.moveTo(x0 - 1, y0);
+        ctx.lineTo(x1 + 1, y1);
+        ctx.lineTo(x1 + slant + 1, y1 + depthSpan);
+        ctx.lineTo(x0 + slant - 1, y0 + depthSpan);
+        ctx.closePath();
+        ctx.fill();
+      } else if (slope < -0.03) {
+        // Left-facing sunlit snow highlight facet
+        const lightAlpha = Math.min(0.68, -slope * 0.85);
+        const fGrad = ctx.createLinearGradient(x0, y0, x0 - 10, y0 + depthSpan * 0.65);
+        fGrad.addColorStop(0, `rgba(255, 255, 255, ${lightAlpha.toFixed(3)})`);
+        fGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = fGrad;
+        ctx.beginPath();
+        ctx.moveTo(x0 - 1, y0);
+        ctx.lineTo(x1 + 1, y1);
+        ctx.lineTo(x1 + 1, y1 + depthSpan * 0.65);
+        ctx.lineTo(x0 - 1, y0 + depthSpan * 0.65);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
-    ctx.strokeStyle = 'rgba(176, 198, 222, 0.65)';
-    ctx.lineWidth = 1.25;
+
+    // Soft ambient inner rim shadow right below the crest for pillowy curvature
+    ctx.beginPath();
+    traceSmoothDriftCrest(ctx, stride);
+    ctx.strokeStyle = 'rgba(184, 204, 232, 0.34)';
+    ctx.lineWidth = 10;
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(176, 198, 228, 0.42)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 5;
     ctx.stroke();
+
+    // Matte powdery snow grain overlay
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    if (grain) {
+      ctx.fillStyle = grain;
+      ctx.fillRect(0, topY, w, h - topY);
+    }
+    ctx.restore();
+
+    // 3. Crisp, delicate cool-blue border along the foreground crest
+    ctx.beginPath();
+    traceSmoothDriftCrest(ctx, stride);
+    ctx.strokeStyle = '#c8d8ee';
+    ctx.lineWidth = 1.35;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   function drawSnowball(ctx, b) {
@@ -58,34 +227,43 @@
     ctx.translate(b.x, b.y);
     ctx.scale(sx, sy);
 
+    // Soft cool-blue ground shadow
     if (b.grounded && b.tier === 0) {
-      ctx.fillStyle = 'rgba(155, 178, 204, 0.22)';
+      const shGrad = ctx.createRadialGradient(0, b.r * 0.84, b.r * 0.1, 0, b.r * 0.84, b.r * 0.98);
+      shGrad.addColorStop(0, 'rgba(156, 182, 214, 0.26)');
+      shGrad.addColorStop(1, 'rgba(156, 182, 214, 0)');
+      ctx.fillStyle = shGrad;
       ctx.beginPath();
-      ctx.ellipse(0, b.r * 0.84, b.r * 0.88, b.r * 0.22, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, b.r * 0.84, b.r * 0.98, b.r * 0.26, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
     const grad = ctx.createRadialGradient(-b.r * 0.3, -b.r * 0.32, b.r * 0.08, 0, 0, b.r * 1.05);
-    grad.addColorStop(0, '#f8fbff');
-    grad.addColorStop(0.65, '#eef3f9');
-    grad.addColorStop(1, '#dde7f3');
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.58, '#f2f7fe');
+    grad.addColorStop(1, '#dce7f6');
 
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(0, 0, b.r, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(166, 188, 212, 0.55)';
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
+    // Subtle powdery snow grain inside the snowball
+    const grain = getSnowGrainPattern(ctx);
+    if (grain) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.rotate(b.rot);
+      ctx.fillStyle = grain;
+      ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
+      ctx.restore();
+    }
 
-    ctx.save();
-    ctx.rotate(b.rot);
-    ctx.fillStyle = 'rgba(168, 190, 214, 0.28)';
-    ctx.beginPath();
-    ctx.arc(b.r * 0.34, b.r * 0.16, Math.max(1.1, b.r * 0.065), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    ctx.strokeStyle = '#c4d5eb';
+    ctx.lineWidth = 1.15;
+    ctx.stroke();
 
     ctx.restore();
   }
@@ -682,9 +860,13 @@
   }
 
   function drawFlakesAndParticles(ctx) {
+    // Crisp, tiny cool slate-blue snowflakes (#b4c4d8 / #9fb2c9) on pure #ffffff
     for (let i = 0; i < state.flakes.length; i++) {
       const f = state.flakes[i];
-      ctx.fillStyle = `rgba(196, 213, 232, ${f.alpha})`;
+      ctx.fillStyle =
+        f.depth < 0.45
+          ? `rgba(180, 196, 216, ${f.alpha.toFixed(3)})`
+          : `rgba(159, 178, 201, ${f.alpha.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
@@ -692,7 +874,7 @@
 
     for (let i = 0; i < state.particles.length; i++) {
       const p = state.particles[i];
-      ctx.fillStyle = 'rgba(205, 220, 237, 0.9)';
+      ctx.fillStyle = 'rgba(176, 196, 220, 0.78)';
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
@@ -703,8 +885,7 @@
     ctx.save();
     ctx.scale(state.dpr, state.dpr);
 
-    ctx.fillStyle = '#fcfdff';
-    ctx.fillRect(0, 0, state.width, state.height);
+    drawBackground(ctx);
 
     // Standing & airborne snowmen drawn before snowdrift so rising snow naturally buries them
     for (const stack of state.stacks) {

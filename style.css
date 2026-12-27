@@ -12,7 +12,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #fcfdff;
+  background: #ffffff;
   color: #5b728c;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   user-select: none;
@@ -25,6 +25,7 @@ body {
   width: 100%;
   height: 100%;
   display: block;
+  background: #ffffff;
   touch-action: none;
   cursor: default;
 }

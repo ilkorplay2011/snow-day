@@ -22,6 +22,7 @@
       vx: 0,
       vy: 0,
       rot: Math.random() * Math.PI * 2,
+      omega: 0,
       grounded: false,
       stackId: null,
       tier: 0,
