@@ -5,13 +5,22 @@
 
   class SoundEngine {
     constructor() {
-      this.enabled = false;
+      this.enabled = true; // Soft procedural sound ON by default (unlocked on first user gesture)
       this.ctx = null;
       this.noiseBuffer = null;
       this.windGain = null;
       this.windFilter = null;
       this.lastCrunch = 0;
       this.lastPoof = 0;
+      this.lastRustle = 0;
+    }
+
+    unlock() {
+      if (!this.enabled) return;
+      this.init();
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
     }
 
     init() {
@@ -137,6 +146,52 @@
       bp.connect(gain);
       gain.connect(this.ctx.destination);
       src.start(now, Math.random() * 1.4, 0.23);
+    }
+
+    playChime() {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const notes = [783.99, 1046.5]; // Soft G5 -> C6 crystalline twinkle
+      notes.forEach((freq, i) => {
+        const t = now + i * 0.085;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0005, t);
+        gain.gain.linearRampToValueAtTime(0.032, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.36);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.38);
+      });
+    }
+
+    playTreeRustle() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastRustle < 0.09) return;
+      this.lastRustle = now;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(920, now);
+      bp.frequency.exponentialRampToValueAtTime(480, now + 0.22);
+      bp.Q.value = 1.6;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.0006, now);
+      gain.gain.linearRampToValueAtTime(0.055, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.24);
+
+      src.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now, Math.random() * 1.3, 0.26);
     }
   }
 

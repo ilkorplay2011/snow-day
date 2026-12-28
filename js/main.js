@@ -14,6 +14,7 @@
   const controlsEl = document.querySelector('.controls');
   const btnTool = document.getElementById('btn-tool');
   const btnWind = document.getElementById('btn-wind');
+  const btnTree = document.getElementById('btn-tree');
   const btnStyle = document.getElementById('btn-style');
   const stylePopover = document.getElementById('style-popover');
   const inputHatColor = document.getElementById('input-hat-color');
@@ -51,7 +52,22 @@
     btnTool.title = isShovel
       ? 'Shovel (S) — switch to Hand (H)'
       : 'Hand (H) — switch to Shovel (S)';
-    if (btnWind) {
+    canvas.addEventListener('contextmenu', (e) => {
+    const { x, y } = getCoords(e);
+    const hitTree = hitTestTree(x, y);
+    if (hitTree) {
+      e.preventDefault();
+      removeTree(hitTree);
+    }
+  });
+
+  if (btnTree) {
+    btnTree.addEventListener('click', () => {
+      placeTree();
+    });
+  }
+
+  if (btnWind) {
       btnWind.classList.toggle('is-active', isWind);
       btnWind.setAttribute('aria-pressed', String(isWind));
       btnWind.title = isWind ? 'Wind (W) — active' : 'Wind (W)';
@@ -78,6 +94,15 @@
       btnSky.title = mode.label;
       btnSky.classList.toggle('is-active', mode.key !== 'plain');
     }
+  }
+
+  function updateSoundUI() {
+    if (!btnSound) return;
+    const on = SD.sound.enabled;
+    btnSound.classList.toggle('is-off', !on);
+    btnSound.classList.toggle('is-active', on);
+    btnSound.setAttribute('aria-pressed', String(on));
+    btnSound.title = on ? 'Sound: On' : 'Sound: Off';
   }
 
   function updateSnowUI() {
@@ -171,10 +196,104 @@
     updateToolUI,
     updateSkyUI,
     updateSnowUI,
+    updateSoundUI,
     syncStylePopoverUI,
     setStylePopoverOpen,
     applyRandomStyle
   };
+
+  // =========================================================================
+  // Minimalist Pine Trees (up to MAX_TREES)
+  // =========================================================================
+  function placeTree() {
+    const margin = Math.min(120, state.width * 0.14);
+    const span = Math.max(60, state.width - margin * 2);
+
+    // Pick a clean spot spaced away from existing trees and snowmen
+    let bestX = margin + Math.random() * span;
+    let bestMinDist = -1;
+    for (let attempt = 0; attempt < 16; attempt++) {
+      const candX = margin + Math.random() * span;
+      let minDist = Infinity;
+      for (const t of state.trees) minDist = Math.min(minDist, Math.abs(candX - t.x));
+      for (const s of state.stacks) minDist = Math.min(minDist, Math.abs(candX - s.balls[0].x));
+      if (minDist > bestMinDist) {
+        bestMinDist = minDist;
+        bestX = candX;
+      }
+    }
+
+    if (state.trees.length >= CONFIG.MAX_TREES) {
+      state.trees.shift();
+    }
+
+    const scale = 0.88 + Math.random() * 0.24;
+    const surfY = SD.snow.getSurfaceY(bestX);
+    state.trees.push({
+      id: state.nextId++,
+      x: bestX,
+      y: Math.min(state.height - 2, surfY + 6),
+      scale,
+      snowCap: 0.18,
+      sway: 0,
+      swayVel: (Math.random() > 0.5 ? 1 : -1) * 1.4
+    });
+
+    SD.snow.spawnSnowParticles(bestX, surfY - 12, 8, 0.4, 0);
+    SD.sound.playTreeRustle();
+    SD.storage.scheduleSave();
+  }
+
+  function hitTestTree(x, y) {
+    for (let i = state.trees.length - 1; i >= 0; i--) {
+      const tree = state.trees[i];
+      const treeH = 96 * tree.scale;
+      const relY = tree.y - y;
+      if (relY >= -6 && relY <= treeH) {
+        const halfW = Math.max(12, (1 - Math.max(0, relY) / treeH) * 40 * tree.scale);
+        if (Math.abs(x - tree.x) <= halfW) return tree;
+      }
+    }
+    return null;
+  }
+
+  function shakeTree(tree) {
+    tree.swayVel = (tree.swayVel || 0) + (Math.random() > 0.5 ? 1 : -1) * 2.8;
+    const dustCount = Math.max(6, Math.round(6 + (tree.snowCap || 0) * 16));
+    tree.snowCap = Math.max(0, (tree.snowCap || 0) * 0.35);
+    for (let i = 0; i < dustCount; i++) {
+      state.particles.push({
+        x: tree.x + (Math.random() - 0.5) * 46 * tree.scale,
+        y: tree.y - (24 + Math.random() * 62) * tree.scale,
+        vx: (Math.random() - 0.5) * 85,
+        vy: -15 - Math.random() * 45,
+        r: 1.4 + Math.random() * 1.9,
+        volume: 0,
+        drag: 0.96,
+        alpha: 0.85
+      });
+    }
+    SD.sound.playTreeRustle();
+    SD.storage.scheduleSave();
+  }
+
+  function removeTree(tree) {
+    const idx = state.trees.indexOf(tree);
+    if (idx === -1) return;
+    state.trees.splice(idx, 1);
+    SD.snow.spawnSnowParticles(tree.x, tree.y - 36 * tree.scale, 12, 0.55, 0);
+    SD.sound.playPoof(0.45);
+    SD.storage.scheduleSave();
+  }
+
+  // Unlock Web Audio seamlessly on first user interaction (respecting browser autoplay policy)
+  function unlockAudioOnce() {
+    SD.sound.unlock();
+    window.removeEventListener('pointerdown', unlockAudioOnce);
+    window.removeEventListener('keydown', unlockAudioOnce);
+  }
+  window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+  window.addEventListener('keydown', unlockAudioOnce, { passive: true });
 
   // =========================================================================
   // Pointer Interaction (Hand & Shovel)
@@ -292,6 +411,17 @@
 
     state.selectedStackId = null;
     if (state.styleOpen) setStylePopoverOpen(false);
+
+    // Check clicking a pine tree (Shift+click removes it; normal click shakes snow dust off)
+    const hitTree = hitTestTree(x, y);
+    if (hitTree) {
+      if (e.shiftKey) {
+        removeTree(hitTree);
+      } else {
+        shakeTree(hitTree);
+      }
+      return;
+    }
 
     const surfY = SD.snow.getSurfaceY(x);
     const thickness = SD.snow.getThicknessAt(x);
@@ -545,6 +675,21 @@
     updateToolUI();
   });
 
+  canvas.addEventListener('contextmenu', (e) => {
+    const { x, y } = getCoords(e);
+    const hitTree = hitTestTree(x, y);
+    if (hitTree) {
+      e.preventDefault();
+      removeTree(hitTree);
+    }
+  });
+
+  if (btnTree) {
+    btnTree.addEventListener('click', () => {
+      placeTree();
+    });
+  }
+
   if (btnWind) {
     btnWind.addEventListener('click', () => {
       state.tool = state.tool === 'wind' ? 'hand' : 'wind';
@@ -644,10 +789,8 @@
     btnSound.addEventListener('click', () => {
       const next = !SD.sound.enabled;
       SD.sound.setEnabled(next);
-      btnSound.classList.toggle('is-off', !next);
-      btnSound.classList.toggle('is-active', next);
-      btnSound.setAttribute('aria-pressed', String(next));
-      btnSound.title = next ? 'Sound: On' : 'Sound: Off';
+      updateSoundUI();
+      SD.storage.scheduleSave();
     });
   }
 
@@ -671,6 +814,7 @@
   btnClear.addEventListener('click', () => {
     state.balls = [];
     state.stacks = [];
+    state.trees = [];
     state.particles = [];
     state.selectedStackId = null;
     state.shovel.load = 0;
@@ -693,6 +837,8 @@
     } else if (e.code === 'KeyW' || e.code === 'Digit3') {
       state.tool = 'wind';
       updateToolUI();
+    } else if (e.code === 'KeyT') {
+      placeTree();
     } else if (e.code === 'KeyC') {
       setStylePopoverOpen(!state.styleOpen);
     } else if (e.code === 'KeyR') {
@@ -730,6 +876,10 @@
         base.x = Math.max(base.r, Math.min(state.width - base.r, base.x * scaleX));
         SD.snowman.alignStack(stack);
       }
+      for (const tree of state.trees) {
+        tree.x = Math.max(44, Math.min(state.width - 44, tree.x * scaleX));
+        tree.y = Math.min(state.height - 2, SD.snow.getSurfaceY(tree.x) + 6);
+      }
     }
 
     SD.snow.syncFlakes();
@@ -749,6 +899,7 @@
   updateToolUI();
   updateSkyUI();
   updateSnowUI();
+  updateSoundUI();
   syncStylePopoverUI();
   handleResize(true);
   SD.storage.loadSaved();

@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Snow Day</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=6">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=7">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <canvas id="scene" aria-label="Snow Day — interactive winter sandbox"></canvas>
@@ -32,6 +32,13 @@
         <path d="M4 9h11.5a2.5 2.5 0 1 0-2.5-2.5"/>
         <path d="M3 13h14.5a2.5 2.5 0 1 1-2.5 2.5"/>
         <path d="M6 17h5.5a2 2 0 1 1-2 2"/>
+      </svg>
+    </button>
+
+    <button id="btn-tree" class="icon-btn" type="button" title="Place tree (T)" aria-label="Place pine tree">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3.5l4.2 5.5h-2.1l3.6 4.8h-2.2l3.3 4.4H5.2l3.3-4.4H6.3l3.6-4.8H7.8z"/>
+        <line x1="12" y1="18.2" x2="12" y2="21"/>
       </svg>
     </button>
 
@@ -86,7 +93,7 @@
       </span>
     </button>
 
-    <button id="btn-sound" class="icon-btn is-off" type="button" aria-pressed="false" title="Sound: Off" aria-label="Toggle sound">
+    <button id="btn-sound" class="icon-btn is-active" type="button" aria-pressed="true" title="Sound: On" aria-label="Toggle sound">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M11 5L6 9H3v6h3l5 4V5z"/>
         <path class="sound-wave" d="M15.5 8.5a5 5 0 0 1 0 7"/>
@@ -419,16 +426,16 @@
     </div>
   </div>
 
-  <div class="shortcut-hint" aria-hidden="true">H Hand · S Shovel · W Wind · C Customize · R Random</div>
+  <div class="shortcut-hint" aria-hidden="true">H Hand · S Shovel · W Wind · T Tree · C Customize · R Random</div>
 
-  <script src="js/config.js?v=6" defer></script>
-  <script src="js/sound.js?v=6" defer></script>
-  <script src="js/snow.js?v=6" defer></script>
-  <script src="js/snowman.js?v=6" defer></script>
-  <script src="js/physics.js?v=6" defer></script>
-  <script src="js/shovel.js?v=6" defer></script>
-  <script src="js/storage.js?v=6" defer></script>
-  <script src="js/render.js?v=6" defer></script>
-  <script src="js/main.js?v=6" defer></script>
+  <script src="js/config.js?v=7" defer></script>
+  <script src="js/sound.js?v=7" defer></script>
+  <script src="js/snow.js?v=7" defer></script>
+  <script src="js/snowman.js?v=7" defer></script>
+  <script src="js/physics.js?v=7" defer></script>
+  <script src="js/shovel.js?v=7" defer></script>
+  <script src="js/storage.js?v=7" defer></script>
+  <script src="js/render.js?v=7" defer></script>
+  <script src="js/main.js?v=7" defer></script>
 </body>
 </html>

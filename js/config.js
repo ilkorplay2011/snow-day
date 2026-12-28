@@ -16,6 +16,7 @@
     COLLISION_ITERATIONS: 4,
     SNOW_SINK_RATIO: 0.82,
     MAX_TIERS: 5,
+    MAX_TREES: 2,
     STORAGE_KEY: 'snowy-day-state-v1',
     SNOW_LEVELS: [
       { label: 'Snow: No snow', count: 0, deposit: 0, speedScale: 0.9, windAmp: 6 },
@@ -92,6 +93,7 @@
     particles: [],
     balls: [],
     stacks: [],
+    trees: [],
     nextId: 1,
 
     selectedStackId: null,

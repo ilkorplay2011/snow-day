@@ -202,6 +202,23 @@
         }
       }
 
+      // Snow dusting on pine tree branches
+      if (!dusted && state.trees.length > 0) {
+        for (let t = 0; t < state.trees.length; t++) {
+          const tree = state.trees[t];
+          const treeH = 92 * tree.scale;
+          const relY = tree.y - f.y;
+          if (relY > treeH * 0.2 && relY < treeH) {
+            const halfW = (1 - relY / treeH) * 38 * tree.scale;
+            if (Math.abs(f.x - tree.x) < halfW && Math.random() < 0.25) {
+              tree.snowCap = Math.min(1, (tree.snowCap || 0) + 0.035);
+              dusted = true;
+              break;
+            }
+          }
+        }
+      }
+
       if (dusted) {
         if (state.flakes.length > cfg.count) {
           state.flakes.splice(i, 1);

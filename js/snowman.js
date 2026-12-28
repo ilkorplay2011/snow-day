@@ -148,6 +148,9 @@
         surprisedTimer: 0,
         lookX: 0,
         lookY: 0,
+        windLean: 0,
+        windLeanVel: 0,
+        windGust: 0,
         blinkTimer: 2.5 + Math.random() * 4,
         blinkPhase: 0,
         swayPhase: Math.random() * Math.PI * 2,
@@ -178,11 +181,13 @@
     stack.balls.push(ball);
 
     SD.snow.spawnSnowParticles(ball.x, ball.y + ball.r * 0.75, 8, 0.45, 0);
-    SD.sound.playCrunch(0.55);
     if (isNewSnowman) {
+      SD.sound.playChime();
       state.selectedStackId = stack.id;
       SD.ui.updateCounter(true);
       SD.ui.syncStylePopoverUI();
+    } else {
+      SD.sound.playCrunch(0.55);
     }
     SD.storage.scheduleSave();
   }
@@ -204,6 +209,9 @@
       surprisedTimer: 0,
       lookX: 0,
       lookY: 0,
+      windLean: 0,
+      windLeanVel: 0,
+      windGust: 0,
       blinkTimer: 2.5 + Math.random() * 4,
       blinkPhase: 0,
       swayPhase: stack.swayPhase,

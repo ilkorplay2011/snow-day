@@ -546,6 +546,18 @@
       stack.lookX = (stack.lookX || 0) + (targetLookX - (stack.lookX || 0)) * lerp;
       stack.lookY = (stack.lookY || 0) + (targetLookY - (stack.lookY || 0)) * lerp;
 
+      // Elastic wind lean recovery (spring-damper)
+      const lean = stack.windLean || 0;
+      const leanVel = stack.windLeanVel || 0;
+      const leanAcc = -46 * lean - 7.5 * leanVel;
+      stack.windLeanVel = leanVel + leanAcc * dt;
+      stack.windLean = Math.max(-0.18, Math.min(0.18, lean + stack.windLeanVel * dt));
+      if (Math.abs(stack.windLean) < 0.0005 && Math.abs(stack.windLeanVel) < 0.0005) {
+        stack.windLean = 0;
+        stack.windLeanVel = 0;
+      }
+      stack.windGust = Math.max(0, (stack.windGust || 0) - dt * 2.4);
+
       stack.swayPhase += dt * 1.9;
       stack.blinkTimer -= dt;
       if (stack.blinkTimer <= 0) {
@@ -616,31 +628,86 @@
       }
     }
 
-    // 3. Gently blow snowCap off snowman heads/hats without moving or breaking snowmen
+    // 3. Gently blow snowCap off snowman heads/hats + elastic wind sway (without breaking/moving base)
     for (let i = 0; i < state.stacks.length; i++) {
       const st = state.stacks[i];
-      if (!st.snowCap || st.snowCap <= 0.04) continue;
+      if (st.airborne || st === state.pointer.dragStack) continue;
       const head = st.balls[st.balls.length - 1];
       if (!head) continue;
-      const dist = Math.hypot(head.x - wt.x, head.y - head.r * 0.8 - wt.y);
-      if (dist < 145) {
-        st.snowCap = Math.max(0, st.snowCap - dt * 2.6);
-        if (Math.random() < 0.65) {
-          state.particles.push({
-            x: head.x + (Math.random() - 0.5) * head.r,
-            y: head.y - head.r * 0.9,
-            vx: dirX * (130 + Math.random() * 110) + (Math.random() - 0.5) * 40,
-            vy: dirY * 60 - 45 - Math.random() * 45,
-            r: 1.3 + Math.random() * 1.6,
-            volume: 0,
-            drag: 0.96,
-            alpha: 0.82
-          });
+      const dist = Math.hypot(head.x - wt.x, head.y - head.r * 0.5 - wt.y);
+      if (dist < 210) {
+        const falloff = 1 - dist / 210;
+        const gustPower = isDirectional ? Math.min(1.6, 0.5 + speed / 340) : 0.45;
+        st.windLeanVel = (st.windLeanVel || 0) + dirX * falloff * gustPower * 2.4 * dt;
+        st.windGust = Math.min(1, Math.max(st.windGust || 0, falloff * gustPower * 0.9));
+
+        if (isDirectional && speed > 260 && dist < 155) {
+          st.surprisedTimer = Math.max(st.surprisedTimer || 0, 0.8);
+        }
+
+        if (st.snowCap && st.snowCap > 0.04 && dist < 155) {
+          st.snowCap = Math.max(0, st.snowCap - dt * 2.6);
+          if (Math.random() < 0.65) {
+            state.particles.push({
+              x: head.x + (Math.random() - 0.5) * head.r,
+              y: head.y - head.r * 0.9,
+              vx: dirX * (130 + Math.random() * 110) + (Math.random() - 0.5) * 40,
+              vy: dirY * 60 - 45 - Math.random() * 45,
+              r: 1.3 + Math.random() * 1.6,
+              volume: 0,
+              drag: 0.96,
+              alpha: 0.82
+            });
+          }
         }
       }
     }
 
-    // 4. Spawn delicate minimalist airflow streak arcs
+    // 4. Gently push & roll free snowballs in the wind zone
+    for (let i = 0; i < state.balls.length; i++) {
+      const b = state.balls[i];
+      if (b.stackId !== null) continue;
+      if (state.pointer.active && state.pointer.ball === b) continue;
+      const dist = Math.hypot(b.x - wt.x, b.y - wt.y);
+      if (dist < 190) {
+        const falloff = 1 - dist / 190;
+        const sizeFactor = Math.max(0.28, 22 / Math.max(12, b.r));
+        const pushMag = (isDirectional ? 260 + Math.min(340, speed * 0.45) : 130) * falloff * sizeFactor;
+        b.vx += dirX * pushMag * dt;
+        if (!b.grounded && dirY < 0) {
+          b.vy += dirY * pushMag * 0.35 * dt;
+        }
+      }
+    }
+
+    // 5. Blow snow off pine trees & sway their branches
+    for (let i = 0; i < state.trees.length; i++) {
+      const tree = state.trees[i];
+      const treeMidY = tree.y - 46 * tree.scale;
+      const dist = Math.hypot(tree.x - wt.x, treeMidY - wt.y);
+      if (dist < 185) {
+        const falloff = 1 - dist / 185;
+        const gustPower = isDirectional ? Math.min(1.5, 0.45 + speed / 340) : 0.4;
+        tree.swayVel = (tree.swayVel || 0) + dirX * falloff * gustPower * 2.8 * dt;
+        if (tree.snowCap > 0.04) {
+          tree.snowCap = Math.max(0, tree.snowCap - dt * 1.9 * falloff);
+          if (Math.random() < 0.55) {
+            state.particles.push({
+              x: tree.x + (Math.random() - 0.5) * 44 * tree.scale,
+              y: treeMidY + (Math.random() - 0.5) * 40 * tree.scale,
+              vx: dirX * (120 + Math.random() * 110),
+              vy: dirY * 50 - 30 - Math.random() * 40,
+              r: 1.3 + Math.random() * 1.7,
+              volume: 0,
+              drag: 0.96,
+              alpha: 0.8
+            });
+          }
+        }
+      }
+    }
+
+    // 6. Spawn delicate minimalist airflow streak arcs
     wt.streakTimer -= dt;
     if (wt.streakTimer <= 0 && wt.streaks.length < 18) {
       wt.streakTimer = isDirectional ? 0.045 : 0.085;
@@ -665,6 +732,29 @@
     SD.sound.updateWind(Math.max(1, state.snowLevel), state.wind + (isDirectional ? 55 : 28));
   }
 
+  function updateTrees(dt) {
+    for (let i = 0; i < state.trees.length; i++) {
+      const tree = state.trees[i];
+      // Elastic spring sway recovery
+      const acc = -52 * (tree.sway || 0) - 7.2 * (tree.swayVel || 0);
+      tree.swayVel = (tree.swayVel || 0) + acc * dt;
+      tree.sway = Math.max(-0.22, Math.min(0.22, (tree.sway || 0) + tree.swayVel * dt));
+      if (Math.abs(tree.sway) < 0.0005 && Math.abs(tree.swayVel) < 0.0005) {
+        tree.sway = 0;
+        tree.swayVel = 0;
+      }
+
+      // One-way downward gravity if snow is cleared underneath
+      const surfY = SD.snow.getSurfaceY(tree.x);
+      const targetY = Math.min(state.height - 2, surfY + 6);
+      if (tree.y < targetY - 1) {
+        tree.y = Math.min(targetY, tree.y + 220 * dt);
+      } else if (tree.y > state.height - 2) {
+        tree.y = state.height - 2;
+      }
+    }
+  }
+
   SD.physics = {
     update(dt) {
       state.time += dt;
@@ -672,6 +762,7 @@
       updateWindTool(dt);
       updateFreeBalls(dt);
       updateStacks(dt);
+      updateTrees(dt);
       resolveCollisions();
     }
   };

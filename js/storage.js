@@ -12,8 +12,15 @@
         v: 1,
         skyMode: state.skyMode,
         snowLevel: state.snowLevel,
+        soundEnabled: SD.sound.enabled,
         defaultStyle: state.defaultStyle,
         heights: Array.from(state.heights, (v) => Math.round(v * 10) / 10),
+        trees: state.trees.map((t) => ({
+          nx: t.x / Math.max(1, state.width),
+          yb: state.height - t.y,
+          scale: Math.round(t.scale * 100) / 100,
+          snowCap: Math.round((t.snowCap || 0) * 100) / 100
+        })),
         balls: state.balls
           .filter((b) => b.stackId === null)
           .map((b) => ({
@@ -76,6 +83,9 @@
       ) {
         state.snowLevel = data.snowLevel;
       }
+      if (typeof data.soundEnabled === 'boolean') {
+        SD.sound.enabled = data.soundEnabled;
+      }
       if (data.defaultStyle) {
         Object.assign(state.defaultStyle, data.defaultStyle);
       }
@@ -127,6 +137,9 @@
             surprisedTimer: 0,
             lookX: 0,
             lookY: 0,
+            windLean: 0,
+            windLeanVel: 0,
+            windGust: 0,
             blinkTimer: 2.5 + Math.random() * 4,
             blinkPhase: 0,
             swayPhase: Math.random() * Math.PI * 2,
@@ -149,8 +162,26 @@
         }
       }
 
+      if (Array.isArray(data.trees)) {
+        for (const item of data.trees.slice(0, CONFIG.MAX_TREES)) {
+          const scale = Math.max(0.75, Math.min(1.25, Number(item.scale) || 1));
+          const x = Math.max(44, Math.min(state.width - 44, (Number(item.nx) || 0.25) * state.width));
+          const y = Math.max(60, Math.min(state.height - 2, state.height - (Number(item.yb) || 20)));
+          state.trees.push({
+            id: state.nextId++,
+            x,
+            y,
+            scale,
+            snowCap: Math.max(0, Math.min(1, Number(item.snowCap) || 0)),
+            sway: 0,
+            swayVel: 0
+          });
+        }
+      }
+
       SD.ui.updateSkyUI();
       SD.ui.updateSnowUI();
+      SD.ui.updateSoundUI();
       SD.ui.syncStylePopoverUI();
       SD.ui.updateCounter(false);
       SD.snow.syncFlakes();

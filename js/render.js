@@ -552,7 +552,8 @@
       ctx.save();
       ctx.translate(armBall.r * 0.86, -armBall.r * 0.31);
       ctx.rotate(-(baseAngle - wave));
-      const swing = Math.sin(stack.swayPhase * 1.15) * 0.08;
+      const gustAmp = (stack.windGust || 0) * 0.24;
+      const swing = Math.sin(stack.swayPhase * 1.15) * (0.08 + gustAmp) - (stack.windLean || 0) * 1.45;
       ctx.rotate(swing);
 
       const lw = Math.max(8, armBall.r * 0.38);
@@ -1418,6 +1419,68 @@
     ctx.restore();
   }
 
+  function drawTrees(ctx) {
+    if (!state.trees || state.trees.length === 0) return;
+    const mode = state.skyMode || 'plain';
+    const palette =
+      mode === 'moon'
+        ? { main: '#3c556a', dark: '#2e4457', trunk: '#4c3e35' }
+        : mode === 'dusk'
+          ? { main: '#69838f', dark: '#56707d', trunk: '#6b5647' }
+          : { main: '#9ab4aa', dark: '#84a095', trunk: '#8d735c' };
+
+    for (let i = 0; i < state.trees.length; i++) {
+      const tree = state.trees[i];
+      const sc = tree.scale;
+      ctx.save();
+      ctx.translate(tree.x, tree.y);
+      ctx.rotate(tree.sway || 0);
+      ctx.scale(sc, sc);
+
+      // Trunk
+      ctx.fillStyle = palette.trunk;
+      ctx.beginPath();
+      ctx.roundRect(-4.5, -18, 9, 20, 2);
+      ctx.fill();
+
+      // 3 layered minimalist boughs (bottom -> top)
+      const tiers = [
+        { yBase: -16, h: 36, halfW: 36, fill: palette.dark },
+        { yBase: -40, h: 34, halfW: 29, fill: palette.main },
+        { yBase: -62, h: 32, halfW: 21, fill: palette.main }
+      ];
+
+      for (const tier of tiers) {
+        ctx.fillStyle = tier.fill;
+        ctx.beginPath();
+        ctx.moveTo(0, tier.yBase - tier.h);
+        ctx.quadraticCurveTo(tier.halfW * 0.55, tier.yBase - tier.h * 0.35, tier.halfW, tier.yBase);
+        ctx.quadraticCurveTo(0, tier.yBase + 5, -tier.halfW, tier.yBase);
+        ctx.quadraticCurveTo(-tier.halfW * 0.55, tier.yBase - tier.h * 0.35, 0, tier.yBase - tier.h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Soft snow dusting resting on each tier
+        if (tree.snowCap > 0.05) {
+          const cap = Math.min(1, tree.snowCap);
+          const snowDrop = tier.h * (0.22 + cap * 0.28);
+          const snowW = tier.halfW * (0.34 + cap * 0.36);
+          ctx.fillStyle = 'rgba(246, 251, 255, 0.94)';
+          ctx.beginPath();
+          ctx.moveTo(0, tier.yBase - tier.h - 0.5);
+          ctx.quadraticCurveTo(snowW * 0.55, tier.yBase - tier.h + snowDrop * 0.45, snowW, tier.yBase - tier.h + snowDrop);
+          ctx.quadraticCurveTo(snowW * 0.45, tier.yBase - tier.h + snowDrop * 0.72, 0, tier.yBase - tier.h + snowDrop * 0.95);
+          ctx.quadraticCurveTo(-snowW * 0.45, tier.yBase - tier.h + snowDrop * 0.72, -snowW, tier.yBase - tier.h + snowDrop);
+          ctx.quadraticCurveTo(-snowW * 0.55, tier.yBase - tier.h + snowDrop * 0.45, 0, tier.yBase - tier.h - 0.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+  }
+
   function drawWindStreaks(ctx) {
     const streaks = state.windTool.streaks;
     if (!streaks || streaks.length === 0) return;
@@ -1487,14 +1550,29 @@
 
     drawBackground(ctx);
 
+    // Minimalist pine trees behind snowmen & foreground snowdrift
+    drawTrees(ctx);
+
     // Standing & airborne snowmen drawn before snowdrift so rising snow naturally buries them
     for (const stack of state.stacks) {
       if (stack === state.pointer.dragStack) continue;
       if (state.styleOpen && state.selectedStackId === stack.id && stack.balls.length > 0) {
         drawSelectionAura(ctx, stack);
       }
-      for (const b of stack.balls) drawSnowball(ctx, b);
-      drawSnowmanDetails(ctx, stack);
+      const lean = stack.windLean || 0;
+      if (Math.abs(lean) > 0.001 && stack.balls.length > 0) {
+        const base = stack.balls[0];
+        ctx.save();
+        ctx.translate(base.x, base.y + base.r * 0.55);
+        ctx.rotate(lean);
+        ctx.translate(-base.x, -(base.y + base.r * 0.55));
+        for (const b of stack.balls) drawSnowball(ctx, b);
+        drawSnowmanDetails(ctx, stack);
+        ctx.restore();
+      } else {
+        for (const b of stack.balls) drawSnowball(ctx, b);
+        drawSnowmanDetails(ctx, stack);
+      }
     }
 
     // Free snowballs (and rolling ball nestled in snow)
