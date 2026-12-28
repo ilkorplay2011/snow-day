@@ -57,6 +57,7 @@
         tierBall.vy = -45;
       }
       tierBall.squash = 0.2;
+      tierBall.restackCooldown = 0.85;
     }
 
     SD.snow.spawnSnowParticles(hitTier.x, hitTier.y, 14, 0.85, 0);
@@ -278,6 +279,10 @@
         b.squash += b.squashVel * dt;
       }
 
+      if (b.restackCooldown > 0) {
+        b.restackCooldown = Math.max(0, b.restackCooldown - dt);
+      }
+
       if (b.stackId !== null) continue;
       if (state.pointer.active && state.pointer.ball === b) continue;
 
@@ -382,9 +387,15 @@
         b.squash = Math.min(0.18, Math.abs(b.vx) / 1800);
       }
 
-      if (b.vy > 0) {
+      if (b.vy > 0 && b.restackCooldown <= 0) {
         const snap = SD.snowman.findSnapTarget(b);
-        if (snap && Math.hypot(b.x - snap.x, b.y - snap.y) < 28 && Math.abs(b.vx) < 240 && b.vy < 420) {
+        if (
+          snap &&
+          (!snap.other || snap.other.restackCooldown <= 0) &&
+          Math.hypot(b.x - snap.x, b.y - snap.y) < 28 &&
+          Math.abs(b.vx) < 240 &&
+          b.vy < 420
+        ) {
           SD.snowman.attachBall(b, snap);
           continue;
         }

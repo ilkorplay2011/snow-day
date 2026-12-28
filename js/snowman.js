@@ -27,7 +27,8 @@
       stackId: null,
       tier: 0,
       squash: 0,
-      squashVel: 0
+      squashVel: 0,
+      restackCooldown: 0
     };
     state.balls.push(ball);
     return ball;
@@ -136,11 +137,13 @@
 
     if (target.type === 'ball') {
       isNewSnowman = true;
+      // Each newly assembled snowman spawns with a fresh random style
+      const randomStyle = SD.createRandomStyle();
       stack = {
         id: state.nextId++,
         balls: [target.other],
         anim: 0.001,
-        ...state.defaultStyle,
+        ...randomStyle,
         snowCap: 0,
         blinkTimer: 2.5 + Math.random() * 4,
         blinkPhase: 0,
@@ -173,7 +176,11 @@
 
     SD.snow.spawnSnowParticles(ball.x, ball.y + ball.r * 0.75, 8, 0.45, 0);
     SD.sound.playCrunch(0.55);
-    if (isNewSnowman) SD.ui.updateCounter(true);
+    if (isNewSnowman) {
+      state.selectedStackId = stack.id;
+      SD.ui.updateCounter(true);
+      SD.ui.syncStylePopoverUI();
+    }
     SD.storage.scheduleSave();
   }
 
@@ -349,6 +356,7 @@
       b.vx = stack.vx * 0.55 + (Math.random() - 0.5) * 140;
       b.vy = -120 - i * 45 - Math.random() * 60;
       b.squash = 0.22;
+      b.restackCooldown = 0.85;
     }
     const base = stack.balls[0];
     if (base) SD.snow.spawnSnowParticles(base.x, base.y + base.r * 0.6, 14, 0.85, 0);

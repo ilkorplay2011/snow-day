@@ -134,23 +134,10 @@
 
   function applyRandomStyle() {
     const target = getActiveStyleTarget();
-    target.hat = SD.pickRandom(CONFIG.HATS);
-    target.hatColor = SD.pickRandom(CONFIG.HAT_COLORS);
-    target.scarf = SD.pickRandom(CONFIG.SCARF_OPTIONS);
-    target.buttonColor = SD.pickRandom(CONFIG.BUTTON_COLORS);
-    target.nose = SD.pickRandom(CONFIG.NOSES);
-    target.face = SD.pickRandom(CONFIG.FACES);
-    target.arms = SD.pickRandom(CONFIG.ARMS);
+    const nextStyle = SD.createRandomStyle();
+    Object.assign(target, nextStyle);
     if (target !== state.defaultStyle) {
-      Object.assign(state.defaultStyle, {
-        hat: target.hat,
-        hatColor: target.hatColor,
-        scarf: target.scarf,
-        buttonColor: target.buttonColor,
-        nose: target.nose,
-        face: target.face,
-        arms: target.arms
-      });
+      Object.assign(state.defaultStyle, nextStyle);
       if (target.balls) target.balls[target.balls.length - 1].squash = 0.16;
     }
     syncStylePopoverUI();

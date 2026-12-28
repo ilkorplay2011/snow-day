@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Snow Day</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <canvas id="scene" aria-label="Snow Day — interactive winter sandbox"></canvas>
@@ -77,7 +77,7 @@
 
   <div id="style-popover" class="style-popover" role="dialog" aria-label="Snowman customization" aria-hidden="true">
     <!-- Row 1: Hats + Randomize dice -->
-    <div class="pop-row" role="group" aria-label="Hat">
+    <div class="pop-row pop-row--wrap" role="group" aria-label="Hat">
       <button class="pop-chip" type="button" data-hat="none" title="No hat" aria-label="No hat">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <circle cx="10" cy="10" r="6"/>
@@ -118,7 +118,39 @@
           <rect x="14" y="10.5" width="3" height="5" rx="1.5"/>
         </svg>
       </button>
-      <span class="pop-sep" aria-hidden="true"></span>
+      <button class="pop-chip" type="button" data-hat="ushanka" title="Ushanka" aria-label="Ushanka">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 10.5a5 5 0 0 1 10 0"/>
+          <rect x="6" y="7.2" width="8" height="4.2" rx="1.2"/>
+          <path d="M5 10.5l-1.2 5.2a1.4 1.4 0 0 0 2.6.5L7.4 11.5"/>
+          <path d="M15 10.5l1.2 5.2a1.4 1.4 0 0 1-2.6.5l-1-4.7"/>
+        </svg>
+      </button>
+      <button class="pop-chip" type="button" data-hat="elf" title="Elf hat" aria-label="Elf hat">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 13.5c1.5-5.2 4.5-8 9.2-8.2 1.2 0 1.8.8 1.5 2"/>
+          <path d="M4.5 13.5l2 1.8 2-1.8 2 1.8 2-1.8 1.8 1.6"/>
+          <circle cx="15.8" cy="7.5" r="1.2"/>
+        </svg>
+      </button>
+      <button class="pop-chip" type="button" data-hat="antlers" title="Reindeer antlers" aria-label="Reindeer antlers">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 15a5 5 0 0 1 10 0"/>
+          <path d="M7.5 10.5L5.2 4.8M6.2 7.2L3.5 6.8M6.6 8.2L8.4 6.2"/>
+          <path d="M12.5 10.5l2.3-5.7M13.8 7.2l2.7-.4M13.4 8.2l-1.8-2"/>
+        </svg>
+      </button>
+      <button class="pop-chip" type="button" data-hat="crown" title="Crown" aria-label="Crown">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 14.5L3 7.5l4.2 3.2L10 6l2.8 4.7L17 7.5l-1 7z"/>
+        </svg>
+      </button>
+      <button class="pop-chip" type="button" data-hat="beret" title="Beret" aria-label="Beret">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 13.5c0-3.5 3.2-6 7.5-6 3.5 0 5.8 2 5.5 4.8-.2 1.2-1.5 1.7-3 1.7H5.2c-1 0-1.7-.2-1.7-.5z"/>
+          <path d="M10.2 7.5L11 5.5"/>
+        </svg>
+      </button>
       <button class="pop-chip pop-chip--dice" type="button" data-random="1" title="Random style (R)" aria-label="Random style">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3.5" y="3.5" width="13" height="13" rx="2.8"/>
@@ -344,14 +376,14 @@
 
   <div class="shortcut-hint" aria-hidden="true">H Hand · S Shovel · C Customize · R Random</div>
 
-  <script src="js/config.js?v=2" defer></script>
-  <script src="js/sound.js?v=2" defer></script>
-  <script src="js/snow.js?v=2" defer></script>
-  <script src="js/snowman.js?v=2" defer></script>
-  <script src="js/physics.js?v=2" defer></script>
-  <script src="js/shovel.js?v=2" defer></script>
-  <script src="js/storage.js?v=2" defer></script>
-  <script src="js/render.js?v=2" defer></script>
-  <script src="js/main.js?v=2" defer></script>
+  <script src="js/config.js?v=4" defer></script>
+  <script src="js/sound.js?v=4" defer></script>
+  <script src="js/snow.js?v=4" defer></script>
+  <script src="js/snowman.js?v=4" defer></script>
+  <script src="js/physics.js?v=4" defer></script>
+  <script src="js/shovel.js?v=4" defer></script>
+  <script src="js/storage.js?v=4" defer></script>
+  <script src="js/render.js?v=4" defer></script>
+  <script src="js/main.js?v=4" defer></script>
 </body>
 </html>

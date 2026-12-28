@@ -23,7 +23,19 @@
       { label: 'Snow: Normal', count: 190, deposit: 1.35, speedScale: 1.0, windAmp: 20 },
       { label: 'Snow: Blizzard', count: 420, deposit: 1.85, speedScale: 1.38, windAmp: 58 }
     ],
-    HATS: ['none', 'bucket', 'tophat', 'beanie', 'santa', 'earmuffs'],
+    HATS: [
+      'none',
+      'bucket',
+      'tophat',
+      'beanie',
+      'santa',
+      'earmuffs',
+      'ushanka',
+      'elf',
+      'antlers',
+      'crown',
+      'beret'
+    ],
     HAT_COLORS: [
       '#c95b5b',
       '#8a3242',
@@ -125,5 +137,17 @@
 
   SD.pickRandom = function pickRandom(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
+  };
+
+  SD.createRandomStyle = function createRandomStyle() {
+    return {
+      hat: SD.pickRandom(SD.CONFIG.HATS),
+      hatColor: SD.pickRandom(SD.CONFIG.HAT_COLORS),
+      scarf: SD.pickRandom(SD.CONFIG.SCARF_OPTIONS),
+      buttonColor: SD.pickRandom(SD.CONFIG.BUTTON_COLORS),
+      nose: SD.pickRandom(SD.CONFIG.NOSES),
+      face: SD.pickRandom(SD.CONFIG.FACES),
+      arms: SD.pickRandom(SD.CONFIG.ARMS)
+    };
   };
 })();

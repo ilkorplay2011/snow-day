@@ -765,6 +765,251 @@
 
       if (capAmt > 0) drawFlatSnowCap(ctx, -r * 0.86, r * 0.54, r * (0.05 + 0.1 * capAmt));
       ctx.restore();
+    } else if (stack.hat === 'ushanka') {
+      ctx.save();
+      ctx.translate(0, -r * 0.62);
+      ctx.rotate(-0.03);
+
+      // Crown in selected hat color
+      ctx.fillStyle = hatColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.9, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Side drooping earflaps in hatColor with fur lining
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * r * 0.84, -r * 0.04);
+        ctx.rotate(side * -0.14);
+        ctx.fillStyle = hatColor;
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.22, 0, r * 0.44, r * 0.92, r * 0.2);
+        ctx.fill();
+        ctx.fillStyle = '#f3f6fa';
+        ctx.strokeStyle = 'rgba(166, 188, 212, 0.55)';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.15, r * 0.14, r * 0.3, r * 0.68, r * 0.14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Cozy fur front lapel
+      ctx.fillStyle = '#f6f9fc';
+      ctx.strokeStyle = 'rgba(166, 188, 212, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(-r * 0.68, -r * 0.46, r * 1.36, r * 0.54, r * 0.2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (capAmt > 0) {
+        const span = 0.22 + capAmt * 0.12;
+        drawSnowArc(ctx, 0, 0, r * 0.9, Math.PI * (1.5 - span), Math.PI * (1.5 + span), r * (0.04 + 0.075 * capAmt));
+      }
+      ctx.restore();
+    } else if (stack.hat === 'elf') {
+      ctx.save();
+      ctx.translate(0, -r * 0.66);
+      ctx.rotate(-0.04);
+
+      // Curved pointed elf cap
+      ctx.fillStyle = hatColor;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.84, 0);
+      ctx.quadraticCurveTo(-r * 0.22, -r * 1.38, r * 0.92, -r * 1.12);
+      ctx.quadraticCurveTo(r * 0.52, -r * 0.52, r * 0.82, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle snow dusting on upper curve
+      if (capAmt > 0) {
+        const h = r * (0.04 + 0.065 * capAmt);
+        ctx.fillStyle = '#f6faff';
+        ctx.strokeStyle = 'rgba(176, 198, 222, 0.5)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.46, -r * 0.6);
+        ctx.quadraticCurveTo(r * 0.04, -r * 1.16 - h, r * 0.68, -r * 1.08);
+        ctx.quadraticCurveTo(r * 0.04, -r * 1.06, -r * 0.46, -r * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Zigzag contrast trim along rim
+      ctx.fillStyle = '#f7fafd';
+      ctx.strokeStyle = 'rgba(166, 188, 212, 0.6)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.88, -r * 0.1);
+      ctx.lineTo(r * 0.88, -r * 0.1);
+      ctx.lineTo(r * 0.82, r * 0.18);
+      ctx.lineTo(r * 0.48, -r * 0.01);
+      ctx.lineTo(r * 0.18, r * 0.22);
+      ctx.lineTo(-r * 0.14, -r * 0.01);
+      ctx.lineTo(-r * 0.46, r * 0.22);
+      ctx.lineTo(-r * 0.82, r * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Small golden jingle bell at the tip
+      ctx.fillStyle = '#e8bd4c';
+      ctx.strokeStyle = '#b98d26';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(r * 0.96, -r * 1.08, r * 0.17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff5cf';
+      ctx.beginPath();
+      ctx.arc(r * 0.91, -r * 1.13, r * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (stack.hat === 'antlers') {
+      ctx.save();
+      // Slim headband
+      ctx.strokeStyle = hatColor;
+      ctx.lineWidth = Math.max(2, r * 0.11);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, -r * 0.04, r * 1.01, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+
+      // Two symmetrical branching warm-brown antlers
+      ctx.strokeStyle = '#7c563a';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * r * 0.46, -r * 0.92);
+        ctx.lineWidth = Math.max(2.1, r * 0.11);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(side * r * 0.18, -r * 0.42, side * r * 0.44, -r * 0.78);
+        ctx.stroke();
+
+        // Outer branch
+        ctx.lineWidth = Math.max(1.6, r * 0.085);
+        ctx.beginPath();
+        ctx.moveTo(side * r * 0.2, -r * 0.36);
+        ctx.lineTo(side * r * 0.56, -r * 0.46);
+        // Inner tine
+        ctx.moveTo(side * r * 0.28, -r * 0.5);
+        ctx.lineTo(side * r * 0.12, -r * 0.78);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (capAmt > 0) {
+        const span = 0.18 + capAmt * 0.1;
+        drawSnowArc(ctx, 0, -r * 0.04, r * 1.03, Math.PI * (1.5 - span), Math.PI * (1.5 + span), r * (0.035 + 0.065 * capAmt));
+      }
+      ctx.restore();
+    } else if (stack.hat === 'crown') {
+      ctx.save();
+      ctx.translate(0, -r * 0.78);
+      ctx.rotate(-0.04);
+
+      const cGrad = ctx.createLinearGradient(-r * 0.65, -r * 0.7, r * 0.65, 0);
+      cGrad.addColorStop(0, '#f4d478');
+      cGrad.addColorStop(0.5, '#e6b848');
+      cGrad.addColorStop(1, '#cf9c2d');
+      ctx.fillStyle = cGrad;
+      ctx.strokeStyle = '#b18120';
+      ctx.lineWidth = Math.max(1.1, r * 0.055);
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.62, 0);
+      ctx.lineTo(-r * 0.74, -r * 0.62);
+      ctx.lineTo(-r * 0.3, -r * 0.32);
+      ctx.lineTo(0, -r * 0.76);
+      ctx.lineTo(r * 0.3, -r * 0.32);
+      ctx.lineTo(r * 0.74, -r * 0.62);
+      ctx.lineTo(r * 0.62, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Tiny crown jewels
+      const jewels = [
+        { x: -r * 0.38, y: -r * 0.18, c: '#5c7da3' },
+        { x: 0, y: -r * 0.22, c: '#c95b5b' },
+        { x: r * 0.38, y: -r * 0.18, c: '#2f7d64' }
+      ];
+      for (const j of jewels) {
+        ctx.fillStyle = j.c;
+        ctx.beginPath();
+        ctx.arc(j.x, j.y, Math.max(1.4, r * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Peak pearls / glints
+      ctx.fillStyle = '#fff9e6';
+      for (const [px, py] of [
+        [-r * 0.74, -r * 0.64],
+        [0, -r * 0.78],
+        [r * 0.74, -r * 0.64]
+      ]) {
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(1.2, r * 0.065), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (capAmt > 0) {
+        drawFlatSnowCap(ctx, -r * 0.14, r * 0.42, r * (0.04 + 0.07 * capAmt));
+      }
+      ctx.restore();
+    } else if (stack.hat === 'beret') {
+      ctx.save();
+      ctx.translate(0, -r * 0.68);
+      ctx.rotate(-0.14);
+
+      // Soft voluminous beret body
+      ctx.fillStyle = hatColor;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.94, 0);
+      ctx.quadraticCurveTo(-r * 1.08, -r * 0.66, -r * 0.08, -r * 0.74);
+      ctx.quadraticCurveTo(r * 0.98, -r * 0.72, r * 1.0, -r * 0.12);
+      ctx.quadraticCurveTo(r * 0.85, r * 0.08, 0, r * 0.05);
+      ctx.quadraticCurveTo(-r * 0.8, r * 0.08, -r * 0.94, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle folded band & highlight
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = Math.max(1.1, r * 0.055);
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.66, -r * 0.34);
+      ctx.quadraticCurveTo(-r * 0.05, -r * 0.58, r * 0.56, -r * 0.42);
+      ctx.stroke();
+
+      // Little stem on top
+      ctx.strokeStyle = hatColor;
+      ctx.lineWidth = Math.max(1.8, r * 0.09);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.72);
+      ctx.lineTo(r * 0.06, -r * 0.92);
+      ctx.stroke();
+
+      if (capAmt > 0) {
+        const h = r * (0.04 + 0.07 * capAmt);
+        ctx.fillStyle = '#f6faff';
+        ctx.strokeStyle = 'rgba(176, 198, 222, 0.5)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.62, -r * 0.52);
+        ctx.quadraticCurveTo(0, -r * 0.78 - h, r * 0.64, -r * 0.5);
+        ctx.quadraticCurveTo(0, -r * 0.68, -r * 0.62, -r * 0.52);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 
