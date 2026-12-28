@@ -140,6 +140,19 @@
       load: 0,
       maxLoad: 2100,
       history: []
+    },
+
+    windTool: {
+      active: false,
+      pointerId: null,
+      x: 0,
+      y: 0,
+      lastX: 0,
+      lastY: 0,
+      vx: 0,
+      vy: 0,
+      streakTimer: 0,
+      streaks: []
     }
   };
 

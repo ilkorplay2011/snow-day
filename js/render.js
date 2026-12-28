@@ -1418,6 +1418,43 @@
     ctx.restore();
   }
 
+  function drawWindStreaks(ctx) {
+    const streaks = state.windTool.streaks;
+    if (!streaks || streaks.length === 0) return;
+
+    const isDarkSky = state.skyMode === 'dusk' || state.skyMode === 'moon';
+    ctx.save();
+    ctx.lineCap = 'round';
+
+    for (let i = 0; i < streaks.length; i++) {
+      const s = streaks[i];
+      const p = s.life / s.maxLife;
+      const alpha = Math.sin(p * Math.PI) * (isDarkSky ? 0.44 : 0.38);
+      const speed = Math.hypot(s.vx, s.vy) || 1;
+      const ux = s.vx / speed;
+      const uy = s.vy / speed;
+      const px = -uy;
+      const py = ux;
+
+      const x0 = s.x - ux * s.len * 0.5;
+      const y0 = s.y - uy * s.len * 0.5;
+      const x1 = s.x + ux * s.len * 0.5;
+      const y1 = s.y + uy * s.len * 0.5;
+      const cx = s.x + px * s.curve;
+      const cy = s.y + py * s.curve;
+
+      ctx.strokeStyle = isDarkSky
+        ? `rgba(235, 245, 255, ${alpha.toFixed(3)})`
+        : `rgba(142, 168, 198, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(cx, cy, x1, y1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawFlakesAndParticles(ctx) {
     const isDarkSky = state.skyMode === 'dusk' || state.skyMode === 'moon';
     for (let i = 0; i < state.flakes.length; i++) {
@@ -1484,6 +1521,7 @@
     }
 
     drawFlakesAndParticles(ctx);
+    drawWindStreaks(ctx);
     drawShovel(ctx);
 
     ctx.restore();

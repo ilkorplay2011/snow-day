@@ -13,6 +13,7 @@
   const counterValueEl = document.getElementById('counter-value');
   const controlsEl = document.querySelector('.controls');
   const btnTool = document.getElementById('btn-tool');
+  const btnWind = document.getElementById('btn-wind');
   const btnStyle = document.getElementById('btn-style');
   const stylePopover = document.getElementById('style-popover');
   const inputHatColor = document.getElementById('input-hat-color');
@@ -44,17 +45,28 @@
 
   function updateToolUI() {
     const isShovel = state.tool === 'shovel';
+    const isWind = state.tool === 'wind';
     btnTool.classList.toggle('is-active', isShovel);
     btnTool.setAttribute('aria-pressed', String(isShovel));
     btnTool.title = isShovel
       ? 'Shovel (S) — switch to Hand (H)'
       : 'Hand (H) — switch to Shovel (S)';
+    if (btnWind) {
+      btnWind.classList.toggle('is-active', isWind);
+      btnWind.setAttribute('aria-pressed', String(isWind));
+      btnWind.title = isWind ? 'Wind (W) — active' : 'Wind (W)';
+    }
     canvas.classList.toggle('is-shovel', isShovel);
     if (!isShovel) {
       if (state.shovel.load > 0) SD.shovel.throwSnow(0, 0);
       state.shovel.visible = false;
       state.shovel.active = false;
-    } else {
+    }
+    if (!isWind) {
+      state.windTool.active = false;
+      state.windTool.pointerId = null;
+    }
+    if (isShovel || isWind) {
       canvas.classList.remove('can-grab');
     }
   }
@@ -184,6 +196,20 @@
       return;
     }
 
+    if (state.tool === 'wind') {
+      if (state.styleOpen) setStylePopoverOpen(false);
+      state.windTool.active = true;
+      state.windTool.pointerId = e.pointerId;
+      state.windTool.x = x;
+      state.windTool.y = y;
+      state.windTool.lastX = x;
+      state.windTool.lastY = y;
+      state.windTool.vx = 0;
+      state.windTool.vy = 0;
+      state.windTool.streakTimer = 0;
+      return;
+    }
+
     const hit = SD.snowman.hitTestBall(x, y);
     const isDoubleTap =
       now - state.pointer.lastTapTime < 320 &&
@@ -306,6 +332,20 @@
       return;
     }
 
+    if (state.tool === 'wind') {
+      if (state.windTool.active && e.pointerId === state.windTool.pointerId) {
+        const dx = x - state.windTool.lastX;
+        const dy = y - state.windTool.lastY;
+        state.windTool.vx = state.windTool.vx * 0.45 + dx * 38;
+        state.windTool.vy = state.windTool.vy * 0.45 + dy * 38;
+        state.windTool.x = x;
+        state.windTool.y = y;
+        state.windTool.lastX = x;
+        state.windTool.lastY = y;
+      }
+      return;
+    }
+
     if (!state.pointer.active) {
       canvas.classList.toggle('can-grab', Boolean(SD.snowman.hitTestBall(x, y)));
       return;
@@ -410,6 +450,14 @@
       return;
     }
 
+    if (state.tool === 'wind') {
+      if (!state.windTool.active || (e && e.pointerId !== state.windTool.pointerId)) return;
+      state.windTool.active = false;
+      state.windTool.pointerId = null;
+      SD.storage.scheduleSave();
+      return;
+    }
+
     if (!state.pointer.active || (e && e.pointerId !== state.pointer.id)) return;
     const ball = state.pointer.ball;
 
@@ -493,9 +541,16 @@
   // Toolbar, Popover & Keyboard Shortcuts
   // =========================================================================
   btnTool.addEventListener('click', () => {
-    state.tool = state.tool === 'hand' ? 'shovel' : 'hand';
+    state.tool = state.tool === 'shovel' ? 'hand' : 'shovel';
     updateToolUI();
   });
+
+  if (btnWind) {
+    btnWind.addEventListener('click', () => {
+      state.tool = state.tool === 'wind' ? 'hand' : 'wind';
+      updateToolUI();
+    });
+  }
 
   if (btnStyle) {
     btnStyle.addEventListener('click', (e) => {
@@ -629,11 +684,14 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
-    if (e.code === 'KeyH') {
+    if (e.code === 'KeyH' || e.code === 'Digit1') {
       state.tool = 'hand';
       updateToolUI();
-    } else if (e.code === 'KeyS') {
+    } else if (e.code === 'KeyS' || e.code === 'Digit2') {
       state.tool = 'shovel';
+      updateToolUI();
+    } else if (e.code === 'KeyW' || e.code === 'Digit3') {
+      state.tool = 'wind';
       updateToolUI();
     } else if (e.code === 'KeyC') {
       setStylePopoverOpen(!state.styleOpen);

@@ -558,10 +558,118 @@
     }
   }
 
+  function updateWindTool(dt) {
+    const wt = state.windTool;
+
+    // Update existing visual wind streaks
+    for (let i = wt.streaks.length - 1; i >= 0; i--) {
+      const s = wt.streaks[i];
+      s.life += dt;
+      if (s.life >= s.maxLife) {
+        wt.streaks.splice(i, 1);
+        continue;
+      }
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vx *= Math.pow(0.95, dt * 60);
+      s.vy *= Math.pow(0.95, dt * 60);
+    }
+
+    if (!wt.active) return;
+
+    // Smoothly decay pointer velocity when held still
+    wt.vx *= Math.pow(0.86, dt * 60);
+    wt.vy *= Math.pow(0.86, dt * 60);
+
+    const speed = Math.hypot(wt.vx, wt.vy);
+    const isDirectional = speed > 40;
+    const gustVx = isDirectional ? Math.max(-780, Math.min(780, wt.vx * 0.95)) : Math.cos(state.time * 4.5) * 140;
+    const gustVy = isDirectional ? Math.max(-620, Math.min(620, wt.vy * 0.85)) : Math.sin(state.time * 4.5) * 90 - 45;
+    const dirLen = Math.hypot(gustVx, gustVy) || 1;
+    const dirX = gustVx / dirLen;
+    const dirY = gustVy / dirLen;
+
+    // 1. Swirl & accelerate nearby falling snowflakes
+    SD.snow.disturbFlakes(wt.x, wt.y, gustVx, gustVy, 170, isDirectional ? 0.65 : 0.42);
+
+    // 2. Blow loose surface snow from snowdrift downwind (soft redistribution via particles)
+    const surfY = SD.snow.getSurfaceY(wt.x);
+    if (wt.y >= surfY - 88 && SD.snow.getThicknessAt(wt.x) > 1.5) {
+      const takePerBin = Math.min(2.6, (isDirectional ? 0.85 + speed / 340 : 0.75) * dt * 28);
+      const scooped = SD.snow.scoopSnowAt(wt.x, 42, takePerBin);
+      if (scooped > 1.5) {
+        const count = Math.max(2, Math.min(6, Math.round(scooped / 18)));
+        const volEach = scooped / count;
+        for (let i = 0; i < count; i++) {
+          const pSpeed = (isDirectional ? 160 + Math.min(300, speed * 0.42) : 110) * (0.75 + Math.random() * 0.5);
+          state.particles.push({
+            x: wt.x + (Math.random() - 0.5) * 44,
+            y: surfY - 2 - Math.random() * 8,
+            vx: dirX * pSpeed + (Math.random() - 0.5) * 65,
+            vy: Math.min(-35, dirY * pSpeed * 0.55 - 45 - Math.random() * 65),
+            r: 1.4 + Math.random() * 2.1,
+            volume: volEach,
+            drag: 0.968,
+            alpha: 0.85
+          });
+        }
+      }
+    }
+
+    // 3. Gently blow snowCap off snowman heads/hats without moving or breaking snowmen
+    for (let i = 0; i < state.stacks.length; i++) {
+      const st = state.stacks[i];
+      if (!st.snowCap || st.snowCap <= 0.04) continue;
+      const head = st.balls[st.balls.length - 1];
+      if (!head) continue;
+      const dist = Math.hypot(head.x - wt.x, head.y - head.r * 0.8 - wt.y);
+      if (dist < 145) {
+        st.snowCap = Math.max(0, st.snowCap - dt * 2.6);
+        if (Math.random() < 0.65) {
+          state.particles.push({
+            x: head.x + (Math.random() - 0.5) * head.r,
+            y: head.y - head.r * 0.9,
+            vx: dirX * (130 + Math.random() * 110) + (Math.random() - 0.5) * 40,
+            vy: dirY * 60 - 45 - Math.random() * 45,
+            r: 1.3 + Math.random() * 1.6,
+            volume: 0,
+            drag: 0.96,
+            alpha: 0.82
+          });
+        }
+      }
+    }
+
+    // 4. Spawn delicate minimalist airflow streak arcs
+    wt.streakTimer -= dt;
+    if (wt.streakTimer <= 0 && wt.streaks.length < 18) {
+      wt.streakTimer = isDirectional ? 0.045 : 0.085;
+      const ang = isDirectional ? Math.atan2(dirY, dirX) : Math.random() * Math.PI * 2;
+      const perpX = -Math.sin(ang);
+      const perpY = Math.cos(ang);
+      const spread = (Math.random() - 0.5) * 62;
+      const sSpeed = isDirectional ? 190 + Math.min(220, speed * 0.32) : 105 + Math.random() * 50;
+      wt.streaks.push({
+        x: wt.x + perpX * spread - Math.cos(ang) * 18,
+        y: wt.y + perpY * spread - Math.sin(ang) * 18,
+        vx: Math.cos(ang) * sSpeed,
+        vy: Math.sin(ang) * sSpeed,
+        len: 26 + Math.random() * 28,
+        curve: (Math.random() - 0.5) * 16,
+        life: 0,
+        maxLife: 0.34 + Math.random() * 0.2
+      });
+    }
+
+    // Subtle acoustic wind boost when blowing
+    SD.sound.updateWind(Math.max(1, state.snowLevel), state.wind + (isDirectional ? 55 : 28));
+  }
+
   SD.physics = {
     update(dt) {
       state.time += dt;
       SD.snow.updateSnowAndParticles(dt);
+      updateWindTool(dt);
       updateFreeBalls(dt);
       updateStacks(dt);
       resolveCollisions();
