@@ -24,12 +24,35 @@
       { label: 'Snow: Blizzard', count: 420, deposit: 1.85, speedScale: 1.38, windAmp: 58 }
     ],
     HATS: ['none', 'bucket', 'tophat', 'beanie', 'santa', 'earmuffs'],
-    HAT_COLORS: ['#c95b5b', '#5c7da3', '#455260', '#c99442'],
-    SCARF_OPTIONS: [null, '#c95b5b', '#5c7da3', '#518778', '#c99442'],
-    BUTTON_COLORS: ['#394654', '#c95b5b', '#5c7da3', '#8c6849'],
-    NOSES: ['carrot', 'long', 'coal', 'icicle', 'none'],
-    FACES: ['smile', 'happy', 'serious', 'surprised'],
-    ARMS: ['twigs', 'up', 'broom', 'none']
+    HAT_COLORS: [
+      '#c95b5b',
+      '#8a3242',
+      '#5c7da3',
+      '#2c4268',
+      '#2f7d64',
+      '#76b8a5',
+      '#c99442',
+      '#8d7ab5',
+      '#d9879c',
+      '#455260'
+    ],
+    SCARF_OPTIONS: [
+      null,
+      '#c95b5b',
+      '#8a3242',
+      '#5c7da3',
+      '#2c4268',
+      '#2f7d64',
+      '#76b8a5',
+      '#c99442',
+      '#8d7ab5',
+      '#d9879c',
+      '#455260'
+    ],
+    BUTTON_COLORS: ['#394654', '#c95b5b', '#5c7da3', '#2f7d64', '#c99442', '#d9879c', '#8c6849'],
+    NOSES: ['carrot', 'long', 'coal', 'pinecone', 'icicle', 'none'],
+    FACES: ['smile', 'happy', 'glasses', 'shades', 'serious', 'surprised'],
+    ARMS: ['twigs', 'up', 'mittens', 'broom', 'none']
   };
 
   SD.state = {

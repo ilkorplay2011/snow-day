@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Snow Day</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <canvas id="scene" aria-label="Snow Day — interactive winter sandbox"></canvas>
@@ -131,13 +131,31 @@
       </button>
     </div>
 
-    <!-- Row 2: Hat colors + Scarf -->
-    <div class="pop-row" role="group" aria-label="Hat color and scarf">
+    <!-- Row 2: Hat colors (10 presets + custom color picker) -->
+    <div class="pop-row pop-row--wrap" role="group" aria-label="Hat color">
+      <span class="pop-icon" title="Hat color" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 14a5.5 5.5 0 0 1 11 0"/>
+          <line x1="3.5" y1="14.5" x2="16.5" y2="14.5"/>
+        </svg>
+      </span>
       <button class="swatch" type="button" data-hat-color="#c95b5b" style="--sw:#c95b5b" title="Hat color: Red" aria-label="Hat color: Red"></button>
+      <button class="swatch" type="button" data-hat-color="#8a3242" style="--sw:#8a3242" title="Hat color: Burgundy" aria-label="Hat color: Burgundy"></button>
       <button class="swatch" type="button" data-hat-color="#5c7da3" style="--sw:#5c7da3" title="Hat color: Blue" aria-label="Hat color: Blue"></button>
-      <button class="swatch" type="button" data-hat-color="#455260" style="--sw:#455260" title="Hat color: Graphite" aria-label="Hat color: Graphite"></button>
+      <button class="swatch" type="button" data-hat-color="#2c4268" style="--sw:#2c4268" title="Hat color: Navy" aria-label="Hat color: Navy"></button>
+      <button class="swatch" type="button" data-hat-color="#2f7d64" style="--sw:#2f7d64" title="Hat color: Emerald" aria-label="Hat color: Emerald"></button>
+      <button class="swatch" type="button" data-hat-color="#76b8a5" style="--sw:#76b8a5" title="Hat color: Mint" aria-label="Hat color: Mint"></button>
       <button class="swatch" type="button" data-hat-color="#c99442" style="--sw:#c99442" title="Hat color: Mustard" aria-label="Hat color: Mustard"></button>
-      <span class="pop-sep" aria-hidden="true"></span>
+      <button class="swatch" type="button" data-hat-color="#8d7ab5" style="--sw:#8d7ab5" title="Hat color: Lavender" aria-label="Hat color: Lavender"></button>
+      <button class="swatch" type="button" data-hat-color="#d9879c" style="--sw:#d9879c" title="Hat color: Pink" aria-label="Hat color: Pink"></button>
+      <button class="swatch" type="button" data-hat-color="#455260" style="--sw:#455260" title="Hat color: Graphite" aria-label="Hat color: Graphite"></button>
+      <label class="swatch swatch--picker" title="Custom hat color" aria-label="Custom hat color">
+        <input id="input-hat-color" type="color" value="#c95b5b" aria-label="Custom hat color">
+      </label>
+    </div>
+
+    <!-- Row 3: Scarf (none + 10 presets + custom color picker) -->
+    <div class="pop-row pop-row--wrap" role="group" aria-label="Scarf">
       <span class="pop-icon" title="Scarf" aria-hidden="true">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3.5" y="6" width="13" height="4" rx="2"/>
@@ -145,27 +163,42 @@
         </svg>
       </span>
       <button class="swatch swatch--none" type="button" data-scarf="none" title="No scarf" aria-label="No scarf"></button>
-      <button class="swatch" type="button" data-scarf="#c95b5b" style="--sw:#c95b5b" title="Red scarf" aria-label="Red scarf"></button>
-      <button class="swatch" type="button" data-scarf="#5c7da3" style="--sw:#5c7da3" title="Blue scarf" aria-label="Blue scarf"></button>
-      <button class="swatch" type="button" data-scarf="#518778" style="--sw:#518778" title="Green scarf" aria-label="Green scarf"></button>
-      <button class="swatch" type="button" data-scarf="#c99442" style="--sw:#c99442" title="Mustard scarf" aria-label="Mustard scarf"></button>
+      <button class="swatch" type="button" data-scarf="#c95b5b" style="--sw:#c95b5b" title="Scarf: Red" aria-label="Scarf: Red"></button>
+      <button class="swatch" type="button" data-scarf="#8a3242" style="--sw:#8a3242" title="Scarf: Burgundy" aria-label="Scarf: Burgundy"></button>
+      <button class="swatch" type="button" data-scarf="#5c7da3" style="--sw:#5c7da3" title="Scarf: Blue" aria-label="Scarf: Blue"></button>
+      <button class="swatch" type="button" data-scarf="#2c4268" style="--sw:#2c4268" title="Scarf: Navy" aria-label="Scarf: Navy"></button>
+      <button class="swatch" type="button" data-scarf="#2f7d64" style="--sw:#2f7d64" title="Scarf: Emerald" aria-label="Scarf: Emerald"></button>
+      <button class="swatch" type="button" data-scarf="#76b8a5" style="--sw:#76b8a5" title="Scarf: Mint" aria-label="Scarf: Mint"></button>
+      <button class="swatch" type="button" data-scarf="#c99442" style="--sw:#c99442" title="Scarf: Mustard" aria-label="Scarf: Mustard"></button>
+      <button class="swatch" type="button" data-scarf="#8d7ab5" style="--sw:#8d7ab5" title="Scarf: Lavender" aria-label="Scarf: Lavender"></button>
+      <button class="swatch" type="button" data-scarf="#d9879c" style="--sw:#d9879c" title="Scarf: Pink" aria-label="Scarf: Pink"></button>
+      <button class="swatch" type="button" data-scarf="#455260" style="--sw:#455260" title="Scarf: Graphite" aria-label="Scarf: Graphite"></button>
+      <label class="swatch swatch--picker" title="Custom scarf color" aria-label="Custom scarf color">
+        <input id="input-scarf-color" type="color" value="#c95b5b" aria-label="Custom scarf color">
+      </label>
     </div>
 
-    <!-- Row 3: Buttons -->
-    <div class="pop-row" role="group" aria-label="Buttons">
-      <span class="pop-icon" title="Buttons" aria-hidden="true">
+    <!-- Row 4: Buttons & Mittens color -->
+    <div class="pop-row pop-row--wrap" role="group" aria-label="Buttons and mittens color">
+      <span class="pop-icon" title="Buttons &amp; mittens color" aria-hidden="true">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
           <circle cx="10" cy="6.5" r="2.2"/>
           <circle cx="10" cy="13.5" r="2.2"/>
         </svg>
       </span>
-      <button class="swatch" type="button" data-btn-color="#394654" style="--sw:#394654" title="Coal buttons" aria-label="Coal buttons"></button>
-      <button class="swatch" type="button" data-btn-color="#c95b5b" style="--sw:#c95b5b" title="Red buttons" aria-label="Red buttons"></button>
-      <button class="swatch" type="button" data-btn-color="#5c7da3" style="--sw:#5c7da3" title="Blue buttons" aria-label="Blue buttons"></button>
-      <button class="swatch" type="button" data-btn-color="#8c6849" style="--sw:#8c6849" title="Wood buttons" aria-label="Wood buttons"></button>
+      <button class="swatch" type="button" data-btn-color="#394654" style="--sw:#394654" title="Coal" aria-label="Buttons: Coal"></button>
+      <button class="swatch" type="button" data-btn-color="#c95b5b" style="--sw:#c95b5b" title="Red" aria-label="Buttons: Red"></button>
+      <button class="swatch" type="button" data-btn-color="#5c7da3" style="--sw:#5c7da3" title="Blue" aria-label="Buttons: Blue"></button>
+      <button class="swatch" type="button" data-btn-color="#2f7d64" style="--sw:#2f7d64" title="Emerald" aria-label="Buttons: Emerald"></button>
+      <button class="swatch" type="button" data-btn-color="#c99442" style="--sw:#c99442" title="Mustard" aria-label="Buttons: Mustard"></button>
+      <button class="swatch" type="button" data-btn-color="#d9879c" style="--sw:#d9879c" title="Pink" aria-label="Buttons: Pink"></button>
+      <button class="swatch" type="button" data-btn-color="#8c6849" style="--sw:#8c6849" title="Wood" aria-label="Buttons: Wood"></button>
+      <label class="swatch swatch--picker" title="Custom button color" aria-label="Custom button color">
+        <input id="input-btn-color" type="color" value="#394654" aria-label="Custom button color">
+      </label>
     </div>
 
-    <!-- Row 4: Nose -->
+    <!-- Row 5: Nose -->
     <div class="pop-row" role="group" aria-label="Nose">
       <span class="pop-icon" title="Nose" aria-hidden="true">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -187,6 +220,12 @@
           <circle cx="10" cy="10" r="3" fill="#394654"/>
         </svg>
       </button>
+      <button class="pop-chip" type="button" data-nose="pinecone" title="Pinecone" aria-label="Nose: Pinecone">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="10.5" cy="10" rx="4.5" ry="3.2" fill="#8b6243" stroke="#6c4930" stroke-width="1"/>
+          <path d="M8.5 8.2l2 1.8-2 1.8M11.2 8.2l1.8 1.8-1.8 1.8" stroke="#c89e78" stroke-width="0.9"/>
+        </svg>
+      </button>
       <button class="pop-chip" type="button" data-nose="icicle" title="Icicle" aria-label="Nose: Icicle">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 8.2l10.5 2.4-10.5 1.6z" fill="#a8d8f7" stroke="#6aaad8" stroke-width="1.1"/>
@@ -200,9 +239,9 @@
       </button>
     </div>
 
-    <!-- Row 5: Face expression -->
-    <div class="pop-row" role="group" aria-label="Expression">
-      <span class="pop-icon" title="Expression" aria-hidden="true">
+    <!-- Row 6: Face expression & glasses -->
+    <div class="pop-row" role="group" aria-label="Expression and glasses">
+      <span class="pop-icon" title="Expression &amp; eyes" aria-hidden="true">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
           <circle cx="10" cy="10" r="6.5"/>
           <circle cx="7.8" cy="8.5" r="0.8" fill="currentColor"/>
@@ -210,7 +249,7 @@
           <path d="M7.5 12.2a3.5 3.5 0 0 0 5 0"/>
         </svg>
       </span>
-      <button class="pop-chip" type="button" data-face="smile" title="Smile" aria-label="Expression: Smile">
+      <button class="pop-chip" type="button" data-face="smile" title="Coal eyes &amp; smile" aria-label="Expression: Smile">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <circle cx="7.2" cy="8" r="1" fill="currentColor" stroke="none"/>
           <circle cx="12.8" cy="8" r="1" fill="currentColor" stroke="none"/>
@@ -224,6 +263,20 @@
           <circle cx="5.5" cy="10.8" r="1.4" fill="#eb8a94" stroke="none" opacity="0.7"/>
           <circle cx="14.5" cy="10.8" r="1.4" fill="#eb8a94" stroke="none" opacity="0.7"/>
           <path d="M6.8 12a3.8 3.8 0 0 0 6.4 0"/>
+        </svg>
+      </button>
+      <button class="pop-chip" type="button" data-face="glasses" title="Round glasses" aria-label="Expression: Round glasses">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <circle cx="6.8" cy="9.5" r="2.7"/>
+          <circle cx="13.2" cy="9.5" r="2.7"/>
+          <line x1="9.5" y1="9.5" x2="10.5" y2="9.5"/>
+        </svg>
+      </button>
+      <button class="pop-chip" type="button" data-face="shades" title="Sunglasses" aria-label="Expression: Sunglasses">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="7.5" width="5.2" height="4" rx="1.4"/>
+          <rect x="11.3" y="7.5" width="5.2" height="4" rx="1.4"/>
+          <line x1="8.7" y1="9" x2="11.3" y2="9" fill="none"/>
         </svg>
       </button>
       <button class="pop-chip" type="button" data-face="serious" title="Serious" aria-label="Expression: Serious">
@@ -244,7 +297,7 @@
       </button>
     </div>
 
-    <!-- Row 6: Arms / attribute -->
+    <!-- Row 7: Arms, mittens & broom -->
     <div class="pop-row" role="group" aria-label="Arms">
       <span class="pop-icon" title="Arms" aria-hidden="true">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -267,6 +320,13 @@
           <circle cx="10" cy="11.5" r="2.2"/>
         </svg>
       </button>
+      <button class="pop-chip" type="button" data-arms="mittens" title="Mittens" aria-label="Arms: Mittens">
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7.5 14V8.5a2.8 2.8 0 0 1 5.6 0V14z"/>
+          <path d="M7.5 11.2L5.6 9.8a1.1 1.1 0 0 1 1.3-1.7l.6.4"/>
+          <line x1="7" y1="14.5" x2="13.6" y2="14.5"/>
+        </svg>
+      </button>
       <button class="pop-chip" type="button" data-arms="broom" title="With broom" aria-label="Arms: With broom">
         <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12.5" y1="3.5" x2="8.5" y2="12"/>
@@ -284,14 +344,14 @@
 
   <div class="shortcut-hint" aria-hidden="true">H Hand · S Shovel · C Customize · R Random</div>
 
-  <script src="js/config.js?v=1" defer></script>
-  <script src="js/sound.js?v=1" defer></script>
-  <script src="js/snow.js?v=1" defer></script>
-  <script src="js/snowman.js?v=1" defer></script>
-  <script src="js/physics.js?v=1" defer></script>
-  <script src="js/shovel.js?v=1" defer></script>
-  <script src="js/storage.js?v=1" defer></script>
-  <script src="js/render.js?v=1" defer></script>
-  <script src="js/main.js?v=1" defer></script>
+  <script src="js/config.js?v=2" defer></script>
+  <script src="js/sound.js?v=2" defer></script>
+  <script src="js/snow.js?v=2" defer></script>
+  <script src="js/snowman.js?v=2" defer></script>
+  <script src="js/physics.js?v=2" defer></script>
+  <script src="js/shovel.js?v=2" defer></script>
+  <script src="js/storage.js?v=2" defer></script>
+  <script src="js/render.js?v=2" defer></script>
+  <script src="js/main.js?v=2" defer></script>
 </body>
 </html>

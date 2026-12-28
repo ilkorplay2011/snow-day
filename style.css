@@ -191,10 +191,11 @@ body {
   flex-direction: column;
   gap: 6px;
   padding: 9px 11px;
+  max-width: calc(100vw - 24px);
   max-height: calc(100vh - 76px);
   overflow-y: auto;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(182, 200, 220, 0.45);
   box-shadow: 0 8px 26px rgba(120, 148, 180, 0.12);
   backdrop-filter: blur(10px);
@@ -214,7 +215,12 @@ body {
 .pop-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+}
+
+.pop-row--wrap {
+  flex-wrap: wrap;
+  max-width: 278px;
 }
 
 .pop-icon {
@@ -301,6 +307,25 @@ body {
   inset: 2px;
   background: linear-gradient(135deg, transparent 45%, #8da3bc 46%, #8da3bc 54%, transparent 55%);
   border-radius: 50%;
+}
+
+.swatch--picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: conic-gradient(#c95b5b, #c99442, #76b8a5, #5c7da3, #8d7ab5, #d9879c, #c95b5b);
+  border-color: rgba(130, 152, 178, 0.45);
+}
+
+.swatch--picker input[type="color"] {
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  cursor: pointer;
 }
 
 /* Subtle desktop-only keyboard shortcut hint */

@@ -297,12 +297,46 @@
     ctx.restore();
   }
 
+  function drawMitten(ctx, x, y, r, color, mirror = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(mirror, 1);
+    const mw = Math.max(4.5, r * 0.24);
+    const mh = Math.max(5.5, r * 0.3);
+
+    // Mitten body
+    ctx.fillStyle = color;
+    ctx.strokeStyle = 'rgba(47, 58, 71, 0.22)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(mw * 0.3, 0, mh * 0.65, mw * 0.56, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Small thumb
+    ctx.beginPath();
+    ctx.ellipse(mw * 0.12, -mw * 0.45, mw * 0.32, mw * 0.22, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // White knit cuff
+    ctx.fillStyle = '#f8fbff';
+    ctx.strokeStyle = 'rgba(166, 188, 212, 0.65)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.roundRect(-mw * 0.42, -mw * 0.5, mw * 0.46, mw * 1.0, mw * 0.22);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawSnowmanArms(ctx, stack, armBall, s) {
     const armsType = stack.arms || 'twigs';
     if (armsType === 'none') return;
 
     const wave = Math.sin(stack.swayPhase) * (armsType === 'up' ? 0.14 : 0.09);
     const baseAngle = armsType === 'up' ? 0.96 : 0.42;
+    const mittenColor = stack.scarf || stack.hatColor || '#c95b5b';
 
     ctx.strokeStyle = '#7c624c';
     ctx.lineCap = 'round';
@@ -316,12 +350,17 @@
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(-armBall.r * 0.88, -armBall.r * 0.32);
-    ctx.moveTo(-armBall.r * 0.6, -armBall.r * 0.22);
-    ctx.lineTo(-armBall.r * 0.78, -armBall.r * 0.48);
+    if (armsType !== 'mittens') {
+      ctx.moveTo(-armBall.r * 0.6, -armBall.r * 0.22);
+      ctx.lineTo(-armBall.r * 0.78, -armBall.r * 0.48);
+    }
     ctx.stroke();
+    if (armsType === 'mittens') {
+      drawMitten(ctx, -armBall.r * 0.88, -armBall.r * 0.32, armBall.r, mittenColor, -1);
+    }
     ctx.restore();
 
-    // Right twig (with optional minimalist broom)
+    // Right twig (with optional mittens or minimalist broom)
     ctx.save();
     ctx.translate(armBall.x + armBall.r * 0.86, armBall.y - armBall.r * 0.08);
     ctx.rotate(baseAngle - wave);
@@ -329,11 +368,15 @@
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(armBall.r * 0.88, -armBall.r * 0.32);
-    ctx.moveTo(armBall.r * 0.6, -armBall.r * 0.22);
-    ctx.lineTo(armBall.r * 0.78, -armBall.r * 0.48);
+    if (armsType !== 'mittens') {
+      ctx.moveTo(armBall.r * 0.6, -armBall.r * 0.22);
+      ctx.lineTo(armBall.r * 0.78, -armBall.r * 0.48);
+    }
     ctx.stroke();
 
-    if (armsType === 'broom') {
+    if (armsType === 'mittens') {
+      drawMitten(ctx, armBall.r * 0.88, -armBall.r * 0.32, armBall.r, mittenColor, 1);
+    } else if (armsType === 'broom') {
       ctx.save();
       ctx.translate(armBall.r * 0.68, -armBall.r * 0.25);
       ctx.rotate(-(baseAngle - wave) + 0.16);
@@ -425,6 +468,61 @@
       ctx.stroke();
     }
 
+    // Round glasses or sunglasses over eyes
+    if (faceType === 'glasses') {
+      const lensR = Math.max(3.6, r * 0.24);
+      ctx.strokeStyle = '#334150';
+      ctx.lineWidth = Math.max(1.2, r * 0.065);
+      ctx.fillStyle = 'rgba(235, 246, 255, 0.35)';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(side * eyeX, eyeY, lensR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Bridge & temples
+      ctx.beginPath();
+      ctx.moveTo(-eyeX + lensR, eyeY);
+      ctx.lineTo(eyeX - lensR, eyeY);
+      ctx.moveTo(-eyeX - lensR, eyeY - r * 0.02);
+      ctx.lineTo(-r * 0.82, eyeY - r * 0.08);
+      ctx.moveTo(eyeX + lensR, eyeY - r * 0.02);
+      ctx.lineTo(r * 0.82, eyeY - r * 0.08);
+      ctx.stroke();
+    } else if (faceType === 'shades') {
+      const lw = Math.max(6, r * 0.42);
+      const lh = Math.max(4.5, r * 0.3);
+      ctx.fillStyle = '#26313d';
+      ctx.strokeStyle = '#1b242e';
+      ctx.lineWidth = Math.max(1.1, r * 0.055);
+      for (const side of [-1, 1]) {
+        const lx = side * eyeX - lw * 0.5;
+        const ly = eyeY - lh * 0.48;
+        ctx.beginPath();
+        ctx.roundRect(lx, ly, lw, lh, lh * 0.38);
+        ctx.fill();
+        ctx.stroke();
+        // Crisp diagonal white reflection
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = Math.max(0.9, r * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(lx + lw * 0.22, ly + lh * 0.72);
+        ctx.lineTo(lx + lw * 0.46, ly + lh * 0.24);
+        ctx.stroke();
+        ctx.strokeStyle = '#1b242e';
+        ctx.lineWidth = Math.max(1.1, r * 0.055);
+      }
+      // Bridge & temples
+      ctx.beginPath();
+      ctx.moveTo(-eyeX + lw * 0.48, eyeY - lh * 0.1);
+      ctx.lineTo(eyeX - lw * 0.48, eyeY - lh * 0.1);
+      ctx.moveTo(-eyeX - lw * 0.48, eyeY - lh * 0.12);
+      ctx.lineTo(-r * 0.85, eyeY - lh * 0.18);
+      ctx.moveTo(eyeX + lw * 0.48, eyeY - lh * 0.12);
+      ctx.lineTo(r * 0.85, eyeY - lh * 0.18);
+      ctx.stroke();
+    }
+
     // Nose
     if (noseType === 'carrot') {
       ctx.fillStyle = '#e8833a';
@@ -455,6 +553,30 @@
       ctx.beginPath();
       ctx.arc(0, r * 0.05, Math.max(1.8, r * 0.13), 0, Math.PI * 2);
       ctx.fill();
+    } else if (noseType === 'pinecone') {
+      const pw = Math.max(3.8, r * 0.26);
+      const ph = Math.max(2.8, r * 0.18);
+      ctx.save();
+      ctx.translate(r * 0.12, r * 0.06);
+      ctx.rotate(0.1);
+      ctx.fillStyle = '#8b6243';
+      ctx.strokeStyle = '#68452c';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, pw, ph, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#c89e78';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(-pw * 0.35, -ph * 0.55);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(-pw * 0.35, ph * 0.55);
+      ctx.moveTo(pw * 0.15, -ph * 0.5);
+      ctx.lineTo(pw * 0.48, 0);
+      ctx.lineTo(pw * 0.15, ph * 0.5);
+      ctx.stroke();
+      ctx.restore();
     } else if (noseType === 'icicle') {
       ctx.fillStyle = 'rgba(155, 210, 245, 0.85)';
       ctx.strokeStyle = 'rgba(104, 168, 214, 0.85)';
@@ -478,7 +600,7 @@
     ctx.fillStyle = '#394654';
     ctx.strokeStyle = '#394654';
     const dotR = Math.max(1, r * 0.055);
-    if (faceType === 'smile') {
+    if (faceType === 'smile' || faceType === 'glasses' || faceType === 'shades') {
       for (let i = -2; i <= 2; i++) {
         const ang = (i / 2) * 0.68;
         ctx.beginPath();

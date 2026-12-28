@@ -15,6 +15,9 @@
   const btnTool = document.getElementById('btn-tool');
   const btnStyle = document.getElementById('btn-style');
   const stylePopover = document.getElementById('style-popover');
+  const inputHatColor = document.getElementById('input-hat-color');
+  const inputScarfColor = document.getElementById('input-scarf-color');
+  const inputBtnColor = document.getElementById('input-btn-color');
   const btnSnow = document.getElementById('btn-snow');
   const snowDots = document.querySelectorAll('#snow-dots .dot');
   const btnSound = document.getElementById('btn-sound');
@@ -98,6 +101,22 @@
     stylePopover.querySelectorAll('[data-arms]').forEach((el) => {
       el.classList.toggle('is-selected', el.dataset.arms === (target.arms || 'twigs'));
     });
+
+    if (inputHatColor && target.hatColor) {
+      inputHatColor.value = target.hatColor;
+      const isCustomHat = !CONFIG.HAT_COLORS.includes(target.hatColor);
+      inputHatColor.parentElement.classList.toggle('is-selected', isCustomHat);
+    }
+    if (inputScarfColor) {
+      if (target.scarf) inputScarfColor.value = target.scarf;
+      const isCustomScarf = Boolean(target.scarf) && !CONFIG.SCARF_OPTIONS.includes(target.scarf);
+      inputScarfColor.parentElement.classList.toggle('is-selected', isCustomScarf);
+    }
+    if (inputBtnColor && target.buttonColor) {
+      inputBtnColor.value = target.buttonColor;
+      const isCustomBtn = !CONFIG.BUTTON_COLORS.includes(target.buttonColor);
+      inputBtnColor.parentElement.classList.toggle('is-selected', isCustomBtn);
+    }
   }
 
   function setStylePopoverOpen(open) {
@@ -524,6 +543,28 @@
       SD.storage.scheduleSave();
     });
   }
+
+  function bindColorPicker(inputEl, prop, ensureHat = false) {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', () => {
+      const val = inputEl.value;
+      const target = getActiveStyleTarget();
+      target[prop] = val;
+      if (ensureHat && target.hat === 'none') {
+        target.hat = 'beanie';
+        if (target !== state.defaultStyle) state.defaultStyle.hat = 'beanie';
+      }
+      if (target !== state.defaultStyle) {
+        state.defaultStyle[prop] = val;
+      }
+      syncStylePopoverUI();
+      SD.storage.scheduleSave();
+    });
+  }
+
+  bindColorPicker(inputHatColor, 'hatColor', true);
+  bindColorPicker(inputScarfColor, 'scarf', false);
+  bindColorPicker(inputBtnColor, 'buttonColor', false);
 
   btnSnow.addEventListener('click', () => {
     state.snowLevel = (state.snowLevel + 1) % CONFIG.SNOW_LEVELS.length;
