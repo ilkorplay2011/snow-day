@@ -191,11 +191,12 @@
               b.vx += jImp * nx * invB;
               b.vy += jImp * ny * invB;
 
-              if (approach > 110) {
+              if (approach > 85) {
                 SD.snow.spawnSnowParticles(a.x + nx * a.r, a.y + ny * a.r, 5, 0.5, 0);
                 projectile.squash = Math.min(0.22, approach / 1600);
                 if (stack) {
                   SD.snowman.shakeOffSnowCap(stack);
+                  stack.surprisedTimer = 1.8;
                   stack.balls.forEach((t) => {
                     t.squash = Math.max(t.squash, Math.min(0.16, approach / 1800));
                   });
@@ -523,6 +524,28 @@
       }
 
       if (stack.anim < 1) stack.anim = Math.min(1, stack.anim + dt * 2.8);
+      if (stack.surprisedTimer > 0) {
+        stack.surprisedTimer = Math.max(0, stack.surprisedTimer - dt);
+      }
+
+      // Subtle eye tracking toward cursor when nearby
+      const head = stack.balls[stack.balls.length - 1];
+      let targetLookX = 0;
+      let targetLookY = 0;
+      if (head && state.cursor.active) {
+        const dx = state.cursor.x - head.x;
+        const dy = state.cursor.y - head.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4 && dist < 360) {
+          const strength = (1 - dist / 360) * Math.min(2.6, head.r * 0.11);
+          targetLookX = (dx / dist) * strength;
+          targetLookY = (dy / dist) * strength * 0.78;
+        }
+      }
+      const lerp = Math.min(1, dt * 8);
+      stack.lookX = (stack.lookX || 0) + (targetLookX - (stack.lookX || 0)) * lerp;
+      stack.lookY = (stack.lookY || 0) + (targetLookY - (stack.lookY || 0)) * lerp;
+
       stack.swayPhase += dt * 1.9;
       stack.blinkTimer -= dt;
       if (stack.blinkTimer <= 0) {

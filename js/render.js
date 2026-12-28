@@ -29,10 +29,147 @@
     return snowGrainPattern;
   }
 
+  const SKY_STARS = [
+    { nx: 0.08, ny: 0.14, r: 1.0, p: 0.4 },
+    { nx: 0.19, ny: 0.09, r: 1.3, p: 1.7 },
+    { nx: 0.27, ny: 0.21, r: 0.9, p: 2.9 },
+    { nx: 0.36, ny: 0.12, r: 1.1, p: 0.8 },
+    { nx: 0.44, ny: 0.26, r: 0.8, p: 4.1 },
+    { nx: 0.53, ny: 0.08, r: 1.2, p: 2.2 },
+    { nx: 0.62, ny: 0.19, r: 0.9, p: 5.0 },
+    { nx: 0.71, ny: 0.11, r: 1.3, p: 1.1 },
+    { nx: 0.78, ny: 0.27, r: 0.85, p: 3.4 },
+    { nx: 0.86, ny: 0.15, r: 1.1, p: 0.2 },
+    { nx: 0.92, ny: 0.24, r: 0.9, p: 2.6 },
+    { nx: 0.14, ny: 0.31, r: 0.85, p: 4.8 },
+    { nx: 0.48, ny: 0.34, r: 0.8, p: 1.5 },
+    { nx: 0.66, ny: 0.33, r: 1.0, p: 3.9 },
+    { nx: 0.83, ny: 0.36, r: 0.85, p: 5.5 },
+    { nx: 0.31, ny: 0.06, r: 1.0, p: 2.1 }
+  ];
+
+  const SKY_CLOUDS = [
+    { nx: 0.22, ny: 0.19, scale: 1.0, speed: 3.2 },
+    { nx: 0.62, ny: 0.14, scale: 0.82, speed: 2.2 },
+    { nx: 0.84, ny: 0.26, scale: 0.68, speed: 1.8 }
+  ];
+
+  function drawSoftCloud(ctx, x, y, scale, fillStyle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = fillStyle;
+    ctx.beginPath();
+    ctx.arc(-28, 6, 18, 0, Math.PI * 2);
+    ctx.arc(-6, -2, 24, 0, Math.PI * 2);
+    ctx.arc(20, 2, 20, 0, Math.PI * 2);
+    ctx.arc(36, 9, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawBackground(ctx) {
-    // Pure crisp white background
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, state.width, state.height);
+    const w = state.width;
+    const h = state.height;
+    const mode = state.skyMode || 'plain';
+
+    if (mode === 'plain') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
+
+    if (mode === 'day') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#eef5fc');
+      grad.addColorStop(0.55, '#f8fbff');
+      grad.addColorStop(1, '#ffffff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Minimalist pale winter sun
+      const sx = w * 0.16;
+      const sy = Math.max(66, h * 0.15);
+      const sr = Math.min(26, Math.max(18, w * 0.02));
+      const halo = ctx.createRadialGradient(sx, sy, sr * 0.4, sx, sy, sr * 4.2);
+      halo.addColorStop(0, 'rgba(255, 248, 224, 0.72)');
+      halo.addColorStop(0.5, 'rgba(255, 250, 236, 0.22)');
+      halo.addColorStop(1, 'rgba(255, 250, 236, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr * 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff9e6';
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gentle drifting semi-transparent clouds
+      for (const c of SKY_CLOUDS) {
+        const cx = ((c.nx * w + state.time * c.speed) % (w + 180)) - 90;
+        drawSoftCloud(ctx, cx, c.ny * h, c.scale, 'rgba(255, 255, 255, 0.72)');
+      }
+      return;
+    }
+
+    if (mode === 'dusk') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#7890b0');
+      grad.addColorStop(0.52, '#a4b9d4');
+      grad.addColorStop(1, '#d3e0ef');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
+
+    // mode === 'moon'
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#273854');
+    grad.addColorStop(0.56, '#3d5376');
+    grad.addColorStop(1, '#617a9e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle twinkling stars
+    for (const s of SKY_STARS) {
+      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(state.time * 1.1 + s.p));
+      ctx.fillStyle = `rgba(236, 244, 255, ${(tw * 0.58).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.nx * w, s.ny * h, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Minimalist crescent moon with soft lunar halo
+    const mx = w * 0.16;
+    const my = Math.max(68, h * 0.15);
+    const mr = Math.min(26, Math.max(18, w * 0.02));
+    const halo = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 4.0);
+    halo.addColorStop(0, 'rgba(247, 242, 218, 0.28)');
+    halo.addColorStop(0.55, 'rgba(195, 216, 245, 0.08)');
+    halo.addColorStop(1, 'rgba(195, 216, 245, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr * 4.0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#f8f3de';
+    ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+    ctx.fillStyle = '#2d405f';
+    ctx.beginPath();
+    ctx.arc(mx + mr * 0.42, my - mr * 0.16, mr * 0.92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Soft evening clouds
+    for (const c of SKY_CLOUDS) {
+      const cx = ((c.nx * w + state.time * c.speed) % (w + 180)) - 90;
+      drawSoftCloud(ctx, cx, c.ny * h, c.scale, 'rgba(196, 214, 238, 0.14)');
+    }
   }
 
   function sampleSmoothedHeight(idx) {
@@ -410,17 +547,72 @@
       ctx.lineTo(bw * 0.38, topY);
       ctx.stroke();
       ctx.restore();
+    } else if (armsType === 'lantern') {
+      // Hanging minimalist lantern with warm golden radial glow
+      ctx.save();
+      ctx.translate(armBall.r * 0.86, -armBall.r * 0.31);
+      ctx.rotate(-(baseAngle - wave));
+      const swing = Math.sin(stack.swayPhase * 1.15) * 0.08;
+      ctx.rotate(swing);
+
+      const lw = Math.max(8, armBall.r * 0.38);
+      const lh = Math.max(11, armBall.r * 0.5);
+      const cy = lh * 0.72;
+      const isEvening = state.skyMode === 'dusk' || state.skyMode === 'moon';
+      const pulse = 1 + Math.sin(state.time * 2.4 + stack.swayPhase) * 0.05;
+      const glowR = armBall.r * (isEvening ? 3.2 : 2.1) * pulse;
+      const glowA = isEvening ? 0.58 : 0.28;
+
+      // Soft golden radial glow (no harsh edges)
+      const glow = ctx.createRadialGradient(0, cy, lw * 0.15, 0, cy, glowR);
+      glow.addColorStop(0, `rgba(255, 226, 142, ${glowA.toFixed(3)})`);
+      glow.addColorStop(0.42, `rgba(255, 206, 108, ${(glowA * 0.38).toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(255, 206, 108, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, cy, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny handle ring
+      ctx.strokeStyle = '#3f4d5c';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, lh * 0.1, lw * 0.24, Math.PI, 0);
+      ctx.stroke();
+
+      // Lantern warm glass pane
+      const glassGrad = ctx.createRadialGradient(0, cy, 1, 0, cy, lh * 0.6);
+      glassGrad.addColorStop(0, '#fff7d1');
+      glassGrad.addColorStop(0.65, '#ffd878');
+      glassGrad.addColorStop(1, '#e8a840');
+      ctx.fillStyle = glassGrad;
+      ctx.strokeStyle = '#3f4d5c';
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.roundRect(-lw * 0.48, lh * 0.24, lw * 0.96, lh * 0.92, lw * 0.16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Top cap & bottom base
+      ctx.fillStyle = '#3f4d5c';
+      ctx.beginPath();
+      ctx.roundRect(-lw * 0.62, lh * 0.16, lw * 1.24, lh * 0.16, 1.5);
+      ctx.roundRect(-lw * 0.6, lh * 1.1, lw * 1.2, lh * 0.16, 1.5);
+      ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
   }
 
   function drawSnowmanFace(ctx, stack, r) {
-    const faceType = stack.face || 'smile';
+    const faceType = stack.surprisedTimer > 0 ? 'surprised' : stack.face || 'smile';
     const noseType = stack.nose || 'carrot';
     const eyeX = r * 0.3;
     const eyeY = -r * 0.18;
     const eyeR = Math.max(1.5, r * 0.1);
     const eyeScaleY = stack.blinkPhase > 0.3 ? 0.18 : 1;
+    const lookX = faceType === 'shades' ? 0 : stack.lookX || 0;
+    const lookY = faceType === 'shades' ? 0 : stack.lookY || 0;
 
     if (faceType === 'happy') {
       ctx.fillStyle = 'rgba(235, 138, 148, 0.35)';
@@ -435,7 +627,7 @@
     ctx.lineCap = 'round';
     for (const side of [-1, 1]) {
       ctx.save();
-      ctx.translate(side * eyeX, eyeY);
+      ctx.translate(side * eyeX + lookX, eyeY + lookY);
       if (faceType === 'happy' && eyeScaleY > 0.5) {
         ctx.lineWidth = Math.max(1.4, r * 0.08);
         ctx.beginPath();
@@ -1227,13 +1419,17 @@
   }
 
   function drawFlakesAndParticles(ctx) {
-    // Crisp, tiny cool slate-blue snowflakes (#b4c4d8 / #9fb2c9) on pure #ffffff
+    const isDarkSky = state.skyMode === 'dusk' || state.skyMode === 'moon';
     for (let i = 0; i < state.flakes.length; i++) {
       const f = state.flakes[i];
-      ctx.fillStyle =
-        f.depth < 0.45
-          ? `rgba(180, 196, 216, ${f.alpha.toFixed(3)})`
-          : `rgba(159, 178, 201, ${f.alpha.toFixed(3)})`;
+      if (isDarkSky) {
+        ctx.fillStyle = `rgba(238, 246, 255, ${Math.min(0.92, f.alpha + 0.18).toFixed(3)})`;
+      } else {
+        ctx.fillStyle =
+          f.depth < 0.45
+            ? `rgba(180, 196, 216, ${f.alpha.toFixed(3)})`
+            : `rgba(159, 178, 201, ${f.alpha.toFixed(3)})`;
+      }
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
@@ -1241,7 +1437,7 @@
 
     for (let i = 0; i < state.particles.length; i++) {
       const p = state.particles[i];
-      ctx.fillStyle = 'rgba(176, 196, 220, 0.78)';
+      ctx.fillStyle = isDarkSky ? 'rgba(232, 242, 255, 0.85)' : 'rgba(176, 196, 220, 0.78)';
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();

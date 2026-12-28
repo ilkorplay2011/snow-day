@@ -18,6 +18,7 @@
   const inputHatColor = document.getElementById('input-hat-color');
   const inputScarfColor = document.getElementById('input-scarf-color');
   const inputBtnColor = document.getElementById('input-btn-color');
+  const btnSky = document.getElementById('btn-sky');
   const btnSnow = document.getElementById('btn-snow');
   const snowDots = document.querySelectorAll('#snow-dots .dot');
   const btnSound = document.getElementById('btn-sound');
@@ -55,6 +56,15 @@
       state.shovel.active = false;
     } else {
       canvas.classList.remove('can-grab');
+    }
+  }
+
+  function updateSkyUI() {
+    const mode = CONFIG.SKY_MODES.find((m) => m.key === state.skyMode) || CONFIG.SKY_MODES[0];
+    document.documentElement.setAttribute('data-sky', mode.key);
+    if (btnSky) {
+      btnSky.title = mode.label;
+      btnSky.classList.toggle('is-active', mode.key !== 'plain');
     }
   }
 
@@ -147,6 +157,7 @@
   SD.ui = {
     updateCounter,
     updateToolUI,
+    updateSkyUI,
     updateSnowUI,
     syncStylePopoverUI,
     setStylePopoverOpen,
@@ -286,6 +297,9 @@
   canvas.addEventListener('pointermove', (e) => {
     const { x, y } = getCoords(e);
     const now = performance.now();
+    state.cursor.x = x;
+    state.cursor.y = y;
+    state.cursor.active = true;
 
     if (state.tool === 'shovel') {
       SD.shovel.onMove(x, y, e.pointerId, now);
@@ -460,6 +474,7 @@
   canvas.addEventListener('pointerup', releasePointer);
   canvas.addEventListener('pointercancel', releasePointer);
   canvas.addEventListener('pointerleave', () => {
+    state.cursor.active = false;
     if (!state.shovel.active) state.shovel.visible = false;
   });
 
@@ -552,6 +567,16 @@
   bindColorPicker(inputHatColor, 'hatColor', true);
   bindColorPicker(inputScarfColor, 'scarf', false);
   bindColorPicker(inputBtnColor, 'buttonColor', false);
+
+  if (btnSky) {
+    btnSky.addEventListener('click', () => {
+      const idx = CONFIG.SKY_MODES.findIndex((m) => m.key === state.skyMode);
+      const next = CONFIG.SKY_MODES[(idx + 1) % CONFIG.SKY_MODES.length];
+      state.skyMode = next.key;
+      updateSkyUI();
+      SD.storage.scheduleSave();
+    });
+  }
 
   btnSnow.addEventListener('click', () => {
     state.snowLevel = (state.snowLevel + 1) % CONFIG.SNOW_LEVELS.length;
@@ -664,6 +689,7 @@
   }
 
   updateToolUI();
+  updateSkyUI();
   updateSnowUI();
   syncStylePopoverUI();
   handleResize(true);

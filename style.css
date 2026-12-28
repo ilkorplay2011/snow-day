@@ -124,6 +124,36 @@ body {
   opacity: 0;
 }
 
+/* Sky mode icon visibility */
+.sky-icon-plain,
+.sky-icon-day,
+.sky-icon-dusk,
+.sky-icon-moon {
+  display: none;
+}
+
+html[data-sky="plain"] .sky-icon-plain,
+html[data-sky="day"] .sky-icon-day,
+html[data-sky="dusk"] .sky-icon-dusk,
+html[data-sky="moon"] .sky-icon-moon {
+  display: block;
+}
+
+html[data-sky="dusk"] .shortcut-hint {
+  color: rgba(58, 76, 98, 0.72);
+}
+
+html[data-sky="moon"] .shortcut-hint {
+  color: rgba(52, 68, 88, 0.78);
+}
+
+html[data-sky="moon"] .controls,
+html[data-sky="moon"] .counter,
+html[data-sky="moon"] .style-popover {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(196, 214, 236, 0.55);
+}
+
 .snow-dots {
   position: absolute;
   bottom: 4px;

@@ -10,6 +10,7 @@
     try {
       const payload = {
         v: 1,
+        skyMode: state.skyMode,
         snowLevel: state.snowLevel,
         defaultStyle: state.defaultStyle,
         heights: Array.from(state.heights, (v) => Math.round(v * 10) / 10),
@@ -62,6 +63,12 @@
       const data = JSON.parse(raw);
       if (!data || data.v !== 1) return;
 
+      if (
+        typeof data.skyMode === 'string' &&
+        CONFIG.SKY_MODES.some((m) => m.key === data.skyMode)
+      ) {
+        state.skyMode = data.skyMode;
+      }
       if (
         typeof data.snowLevel === 'number' &&
         data.snowLevel >= 0 &&
@@ -117,6 +124,9 @@
             face: item.face || 'smile',
             arms: item.arms || 'twigs',
             snowCap: Math.max(0, Math.min(1, Number(item.snowCap) || 0)),
+            surprisedTimer: 0,
+            lookX: 0,
+            lookY: 0,
             blinkTimer: 2.5 + Math.random() * 4,
             blinkPhase: 0,
             swayPhase: Math.random() * Math.PI * 2,
@@ -139,6 +149,7 @@
         }
       }
 
+      SD.ui.updateSkyUI();
       SD.ui.updateSnowUI();
       SD.ui.syncStylePopoverUI();
       SD.ui.updateCounter(false);

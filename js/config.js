@@ -23,6 +23,12 @@
       { label: 'Snow: Normal', count: 190, deposit: 1.35, speedScale: 1.0, windAmp: 20 },
       { label: 'Snow: Blizzard', count: 420, deposit: 1.85, speedScale: 1.38, windAmp: 58 }
     ],
+    SKY_MODES: [
+      { key: 'plain', label: 'Sky: Plain' },
+      { key: 'day', label: 'Sky: Day' },
+      { key: 'dusk', label: 'Sky: Dusk' },
+      { key: 'moon', label: 'Sky: Moon & clouds' }
+    ],
     HATS: [
       'none',
       'bucket',
@@ -64,7 +70,7 @@
     BUTTON_COLORS: ['#394654', '#c95b5b', '#5c7da3', '#2f7d64', '#c99442', '#d9879c', '#8c6849'],
     NOSES: ['carrot', 'long', 'coal', 'pinecone', 'icicle', 'none'],
     FACES: ['smile', 'happy', 'glasses', 'shades', 'serious', 'surprised'],
-    ARMS: ['twigs', 'up', 'mittens', 'broom', 'none']
+    ARMS: ['twigs', 'up', 'mittens', 'broom', 'lantern', 'none']
   };
 
   SD.state = {
@@ -72,9 +78,11 @@
     height: window.innerHeight,
     dpr: Math.min(window.devicePixelRatio || 1, 2),
     tool: 'hand', // 'hand' | 'shovel'
+    skyMode: 'plain', // 'plain' | 'day' | 'dusk' | 'moon'
     snowLevel: 2, // 0: No snow, 1: Light, 2: Normal, 3: Blizzard
     time: 0,
     wind: 0,
+    cursor: { x: -1000, y: -1000, active: false },
 
     // Heightmap (starts completely empty)
     cols: 0,
