@@ -376,19 +376,87 @@ html[data-sky="moon"] .style-popover {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 768px) {
   .controls {
-    top: 12px;
+    top: calc(12px + env(safe-area-inset-top, 0px));
     right: 12px;
+    max-width: calc(100vw - 96px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .icon-btn {
+    flex-shrink: 0;
   }
 
   .counter {
-    top: 12px;
+    top: calc(12px + env(safe-area-inset-top, 0px));
     left: 12px;
   }
 
   .style-popover {
-    top: 56px;
+    top: calc(60px + env(safe-area-inset-top, 0px));
     right: 12px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 76px - env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (max-width: 600px) {
+  .controls {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 16px);
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .counter {
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    height: 32px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+  }
+
+  .style-popover {
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    max-height: calc(100vh - 78px - env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (max-width: 420px) {
+  .style-popover {
+    left: 12px;
+    right: 12px;
+  }
+
+  .pop-row--wrap {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .controls {
+    gap: 1px;
+    padding: 4px;
+  }
+
+  .icon-btn {
+    width: 35px;
+    height: 35px;
   }
 }

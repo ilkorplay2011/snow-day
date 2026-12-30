@@ -52,22 +52,7 @@
     btnTool.title = isShovel
       ? 'Shovel (S) — switch to Hand (H)'
       : 'Hand (H) — switch to Shovel (S)';
-    canvas.addEventListener('contextmenu', (e) => {
-    const { x, y } = getCoords(e);
-    const hitTree = hitTestTree(x, y);
-    if (hitTree) {
-      e.preventDefault();
-      removeTree(hitTree);
-    }
-  });
-
-  if (btnTree) {
-    btnTree.addEventListener('click', () => {
-      placeTree();
-    });
-  }
-
-  if (btnWind) {
+    if (btnWind) {
       btnWind.classList.toggle('is-active', isWind);
       btnWind.setAttribute('aria-pressed', String(isWind));
       btnWind.title = isWind ? 'Wind (W) — active' : 'Wind (W)';
